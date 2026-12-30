@@ -1633,7 +1633,6 @@ const THEMES=[
  {k:'light',name:'도시의 낮',icon:'☀️',desc:'아이보리와 버건디'},
  {k:'dark',name:'도시의 밤',icon:'🌙',desc:'짙은 갈색과 주황'},
  {k:'auto',name:'도시의 하루',icon:'🌓',desc:'기기 설정을 따라가요'},
- {k:'winter',name:'도시의 겨울',icon:'❄️',desc:'겨울 이벤트 보상',locked:true},
 ];
 function curTheme(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
 function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
