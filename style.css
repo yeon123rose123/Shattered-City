@@ -147,3 +147,5 @@ details p {
 .acts button.pri small{color:rgba(255,255,255,.75)}
 @media (max-width:640px){.acts .row{grid-template-columns:repeat(2,1fr)}}
 .hx:disabled{opacity:1}
+
+
