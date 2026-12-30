@@ -46,7 +46,15 @@ button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 .log div{padding:1px 0}.log div:first-child{color:var(--ink)}
 .over{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
 .over .card{width:100%;max-width:600px;text-align:center;padding:18px}
-details{margin-top:6px;font-size:13px}details p{margin:4px 0}
+
+details {
+  margin-top:6px;
+  font-size:13px
+}
+
+details p {
+  margin:4px 0
+}
 /* 추적자 이미지 영역 */
 
 .sgrid .ph {
@@ -82,3 +90,60 @@ details{margin-top:6px;font-size:13px}details p{margin:4px 0}
 .sgrid .ph.no-image .img-fallback {
   display: block;
 }
+
+/* 캐릭터 선택 카드: 한 줄 요약 + 정보 팝업 */
+.sgrid .line{font-size:13px;color:var(--mute);min-height:2.6em;margin-top:6px;word-break:keep-all}
+.sgrid .pick{display:flex;gap:6px;width:100%;justify-content:center}
+.sgrid .pick button{flex:1;padding:8px 4px;white-space:nowrap}
+.over .card.selinfo{max-height:90vh;display:flex;flex-direction:column;overflow:hidden;text-align:left}
+.selinfo-head{display:flex;gap:12px;align-items:center}
+.selinfo-head img{width:64px;height:64px;object-fit:contain;border-radius:8px;flex:0 0 auto}
+.selinfo-line{margin-top:4px;font-weight:700;word-break:keep-all}
+.selinfo-body{overflow:auto;margin-top:6px;padding-right:2px}
+.selinfo-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.selinfo-foot .pri{flex:1}
+@media (max-width:640px){
+  .over{padding:10px}
+  .selinfo-head img{width:48px;height:48px}
+  .selinfo-foot button{padding:8px 10px}
+}
+
+/* 추적자 선택 개편: 순서 슬롯·선택 테두리·하단 고정 버튼 */
+.slots{display:grid;gap:8px;margin-top:10px}
+.slot{border:2px solid var(--acc);border-radius:10px;padding:7px 8px}
+.slot.empty{border:2px dashed var(--line)}
+.slot .sm{font-size:11px}
+.slot-name{font-weight:700;margin:1px 0 5px}
+.slot.empty .slot-name{font-weight:400;margin-top:8px}
+.slot .ops{display:flex;gap:4px}
+.slot .ops button{flex:1;padding:4px 2px;font-size:11px;white-space:nowrap}
+.slot .ops button:last-child{flex:0 0 auto;padding:4px 8px}
+.selmsg{color:var(--acc);font-size:12px;margin-top:8px}
+.sgrid .card{position:relative;cursor:pointer}
+.sgrid .card.picked{border:3px solid var(--acc);padding:8px}
+.sgrid .ord{position:absolute;top:-9px;left:-9px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;z-index:1}
+.selfoot{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0;background:var(--bg)}
+.selfoot button{flex:1;padding:12px;font-weight:700;font-size:15px}
+@media (max-width:640px){
+  .slot .ops button{font-size:10px;padding:4px 1px}
+  .slot-name{font-size:14px}
+}
+
+/* 시작 화면: 모드 선택 카드 */
+.modegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.modecard{text-align:left;padding:12px;border-radius:12px}
+.modecard.picked{border:3px solid var(--acc);padding:10px}
+.modecard b{font-size:15px}
+.modetag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--line);color:var(--mute);white-space:nowrap}
+.modetag.on{background:var(--acc);color:#fff}
+.moderow{font-size:12px;padding:3px 0;border-top:1px solid var(--line)}
+.moderow b{display:block;font-size:12px}
+@media (max-width:640px){.modegrid{grid-template-columns:1fr}}
+
+/* 행동판: 버튼 4칸씩 격자 */
+.acts .row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.acts .row button{width:100%;height:100%;text-align:center}
+.acts small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.acts button.pri small{color:rgba(255,255,255,.75)}
+@media (max-width:640px){.acts .row{grid-template-columns:repeat(2,1fr)}}
+.hx:disabled{opacity:1}
