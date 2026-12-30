@@ -1682,3 +1682,5 @@ function showDailyCal(y,m,sel){
  <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:12px" onclick="hideRules()">닫기</button></div></div>`;
 }
 applyTheme();
+
+
