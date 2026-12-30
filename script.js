@@ -1509,9 +1509,9 @@ function renderStart(){
   <div class="row"><button class="pri" style="flex:2;padding:11px;font-weight:700" onclick="resumeGame()">이어서 플레이</button><button style="flex:1" onclick="deleteSave()">저장 삭제</button></div></div>`:'';
  const dDate=dailyDate(),dFixed=CH.find(c=>c.k===dailyFixed(dDate)),dRec=readDaily()[dDate];
  const dailyCard=`<div class="card" style="margin-bottom:12px;border:2px solid var(--acc)">
-  <div class="bar"><b>🏙️ 오늘의 도시</b><span class="muted">${+dDate.slice(5,7)}월 ${+dDate.slice(8)}일 · 노멀 모드 · 3인</span></div>
+  <div class="bar"><b>🏙️ 오늘의 도시</b><span class="muted">${+dDate.slice(5,7)}월 ${+dDate.slice(8)}일 · 연속 도전 ${dailyStreak()}일</span></div>
   <div style="margin:7px 0 11px">오늘의 고정 추적자: <b>${dFixed.name}</b> <span class="muted">(매일 자정에 바뀝니다)</span></div>
-  <div class="bar"><span class="muted" style="font-size:12px">오늘 기록: ${dRec?`${dRec.win?'승리':'패배'} · ${dRec.round}라운드 · ${dRec.party.join('/')}`:'아직 없음'}</span><button class="pri" style="padding:9px 16px;font-weight:700" onclick="startDaily()">진입하기</button></div></div>`;
+  <div class="bar"><span class="muted" style="font-size:12px">오늘 기록: ${dRec?`${dRec.win?'승리':'패배'} · ${dRec.round}라운드 · ${dRec.party.join('/')}`:'아직 없음'}</span><span class="row"><button style="padding:9px 14px;font-weight:700" onclick="showDailyWhat()">❓ 오늘의 도시란?</button><button style="padding:9px 14px;font-weight:700" onclick="showDailyCal()">📅 달력</button><button class="pri" style="padding:9px 16px;font-weight:700" onclick="startDaily()">진입하기</button></span></div></div>`;
  return resume+dailyCard+`<div class="card"><b>게임 모드</b><div class="modegrid">${cards}</div>
   <b style="display:block;margin-top:16px">추적자 인원</b>
   <div class="row" style="margin-top:7px">${[2,3,4,5,6].map(n=>`<button class="${START.count===n?'pri':''}" style="flex:1" onclick="START.count=${n};render()">${n}인</button>`).join('')}</div>
@@ -1551,6 +1551,7 @@ function render(){
  if(achBtn){const ach=readAch(),ctx=achCtxOf(readRecords()),doneN=ACH.filter(a=>achDone(a,ach,ctx)).length;
   achBtn.style.display=G?'none':'';
   const trBtn=document.getElementById('transfer-btn');if(trBtn)trBtn.style.display=G?'none':'';
+  const thBtn=document.getElementById('theme-btn');if(thBtn)thBtn.style.display=G?'none':'';
   achBtn.innerHTML=`🏆 업적 <span class='muted'>${doneN}/${ACH.length}</span>`;
   if(tl){const t=ACH.find(a=>a.id===ach.title&&achDone(a,ach,ctx));
    tl.style.display=!G&&t?'':'none';
@@ -1625,7 +1626,60 @@ function render(){
 }
  app.innerHTML=h;rollAnim();
 }
-
-
-
 render();
+
+const THEME_KEY='sc-theme';
+const THEMES=[
+ {k:'light',name:'도시의 낮',icon:'☀️',desc:'아이보리와 버건디'},
+ {k:'dark',name:'도시의 밤',icon:'🌙',desc:'짙은 갈색과 주황'},
+ {k:'auto',name:'도시의 하루',icon:'🌓',desc:'기기 설정을 따라가요'},
+ {k:'winter',name:'도시의 겨울',icon:'❄️',desc:'겨울 이벤트 보상',locked:true},
+];
+function curTheme(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
+function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
+function setTheme(k){try{localStorage.setItem(THEME_KEY,k)}catch(e){}applyTheme();showTheme()}
+function showTheme(){
+ const cur=curTheme();
+ document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:380px;width:100%"><h3 style="margin:0 0 12px">🎨 테마</h3>
+ ${THEMES.map(t=>`<button ${t.locked?'disabled':''} onclick="setTheme('${t.k}')" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:11px;border:2px solid ${cur===t.k?'var(--acc)':'var(--line)'};opacity:${t.locked?.55:1}"><b>${t.icon} ${t.name}</b>${cur===t.k?' <span style="color:var(--acc)">● 사용 중</span>':''}<div class="muted" style="font-size:12px;margin-top:2px">${t.locked?'🔒 '+t.desc:t.desc}</div></button>`).join('')}
+ <button class="pri" style="width:100%;padding:10px;font-weight:700" onclick="hideRules()">닫기</button></div></div>`;
+}
+function dailyStreak(){
+ const rec=readDaily();let d=new Date(dailyDate()+'T00:00:00Z'),n=0;
+ if(!rec[d.toISOString().slice(0,10)])d=new Date(d-86400000);
+ while(rec[d.toISOString().slice(0,10)]){n++;d=new Date(d-86400000)}
+ return n;
+}
+function showDailyWhat(){
+ document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:420px;width:100%"><h3 style="margin:0 0 10px">🏙️ 오늘의 도시란?</h3>
+ <div style="font-size:14px;line-height:1.7">'오늘의 도시'는 매일 자정에 바뀌는 일일 챌린지입니다.<br>· 노멀 모드 3인으로 진행됩니다.<br>· 고정 추적자 1명이 정해져 있고, 나머지 2명은 자유롭게 고를 수 있습니다.<br>· 균열 발생과 위기 카드 순서가 모든 플레이어에게 동일합니다.<br>· 재도전할 수 있지만, 첫 도전 결과만 대표 기록으로 남습니다.<br>· 추적자 '작가'는 오늘의 도시에서 사용할 수 없습니다.</div>
+ <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:14px" onclick="hideRules()">닫기</button></div></div>`;
+}
+let CAL=null;
+function showDailyCal(y,m,sel){
+ const today=dailyDate();
+ if(!CAL||y===undefined)CAL={y:+today.slice(0,4),m:+today.slice(5,7),sel:null};
+ else CAL={y,m,sel:sel||null};
+ const rec=readDaily(),wins=Object.values(rec).filter(r=>r.win).length;
+ const first=new Date(Date.UTC(CAL.y,CAL.m-1,1)).getUTCDay();
+ const days=new Date(Date.UTC(CAL.y,CAL.m,0)).getUTCDate();
+ let cells='<div></div>'.repeat(first);
+ for(let d=1;d<=days;d++){
+  const key=CAL.y+'-'+String(CAL.m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  const r=rec[key];
+  cells+=`<button onclick="showDailyCal(${CAL.y},${CAL.m},'${key}')" style="padding:6px 0;border-radius:9px;text-align:center;border:1px solid ${key===today?'var(--acc)':'var(--line)'};background:${CAL.sel===key?'var(--line)':'var(--card)'}"><div style="font-size:13px">${d}</div><div style="font-size:13px;height:16px">${r?(r.win?'🏆':'💀'):'·'}</div></button>`;
+ }
+ const r=CAL.sel&&rec[CAL.sel];
+ const det=!CAL.sel?'날짜를 누르면 그날 기록이 여기에 떠요.'
+  :r?`<b>${CAL.sel}</b> · ${r.win?'승리':'패배'} · ${r.round}라운드<br>파티: ${r.party.join('/')}`
+  :`<b>${CAL.sel}</b> · 아직 도전하지 않은 날이에요.`;
+ const pm=CAL.m===1?[CAL.y-1,12]:[CAL.y,CAL.m-1],nm=CAL.m===12?[CAL.y+1,1]:[CAL.y,CAL.m+1];
+ document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:400px;width:100%">
+ <div class="bar" style="align-items:center"><button onclick="showDailyCal(${pm[0]},${pm[1]})">◀</button><b>${CAL.y}년 ${CAL.m}월</b><button onclick="showDailyCal(${nm[0]},${nm[1]})">▶</button></div>
+ <div class="muted" style="text-align:center;margin-top:6px">연속 도전 ${dailyStreak()}일 · 통산 승리 ${wins}일</div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center;font-size:12px" class="muted"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px">${cells}</div>
+ <div style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px" class="muted">${det}</div>
+ <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:12px" onclick="hideRules()">닫기</button></div></div>`;
+}
+applyTheme();
