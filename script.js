@@ -118,8 +118,8 @@ const CARDS=[
  {name:'뒤바뀐 지도',draw:true,desc:'광장을 제외한 지역 중 2개를 추첨합니다. 두 지역의 위치가 서로 바뀌며, 지역 번호는 그대로 유지된 채 지역 이름·균열·추적자가 함께 이동합니다.',set(){
   const a=rnd(6),b=[1,2,3,4,5,6].filter(x=>x!==a)[rnd(5)-1],na=SIDE(a),nb=SIDE(b);
   swapMap(a,b);G.fx.swapMap=[a,b];G.fx.note=`${na} ${a}번→${b}번, ${nb} ${b}번→${a}번`;log(`뒤바뀐 지도: ${na}(${a}번)과(와) ${nb}(${b}번)의 위치 교환`)}},
- {name:'얼음길',desc:'이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. 능력으로 인한 이동에는 적용되지 않습니다.',set(){G.fx.ice=true}},
- {name:'벽난로의 온기',desc:'이번 라운드에서 휴식과 지원으로 회복하는 SAN이 1 증가합니다. 능력으로 인한 회복은 제외됩니다.',set(){G.fx.hearth=true}},
+ {name:'얼음길',desc:'이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. \'능력\'으로 인한 이동에는 적용되지 않습니다.',set(){G.fx.ice=true}},
+ {name:'벽난로의 온기',desc:'이번 라운드에서 \'휴식\'과 \'지원\'으로 회복하는 SAN이 1 증가합니다. \'능력\'으로 인한 회복에는 적용되지 않습니다.',set(){G.fx.hearth=true}},
  {name:'환각의 잔영',desc:'균열 소멸 판정을 대성공해도 SAN이 회복되지 않습니다.',set(){G.fx.noGreatHeal=true}}
 ];
 const MODES={
@@ -324,6 +324,7 @@ function startRound(){
  return;
 }
 function applyCards(cards){
+ 
  G.cards=cards;G.card=cards[0]||null;
  const notes=[],items=[];
  cards.forEach(c=>{
@@ -636,7 +637,7 @@ function judgeCore(p, no, id, cost, free, onComplete) {
     spot: spotV,
     pen,
     r,
-    res: previewRes,
+    res: previewRes, fail, great,
     notes,
     dice,
     cap: !det && (
@@ -882,7 +883,7 @@ function doBlue(id){
  if(!c||!c.blue||p.act<1||c.tried.includes(p.id))return;
  const d=diceRnd(6),ok=d>=5;
  const result={k:'dice',blue:true,who:p.name,where:SIDE(p.loc),wasWeak:false,raw:d,rr:null,mir:false,coop:0,spot:0,pen:0,r:d,
-  res:ok?'성공: SAN +2':'실패: SAN -1',notes:['특수 균열: AREA·협력 보너스 미적용'],dice:null,cap:false,low:false,done:false,
+  res:ok?'성공: SAN +2':'실패: SAN -1',fail:!ok,great:false,notes:['특수 균열: AREA·협력 보너스 미적용'],dice:null,cap:false,low:false,done:false,
   rollGroups:[{seq:false,hidden:false,dice:[{v:d,pick:true}]}],seal:null,sealDone:false};
  result.onConfirm=()=>{
   p.act-=1;c.tried.push(p.id);bumpWinter('judge');
@@ -914,7 +915,7 @@ function doMove(n){
   const d=diceRnd(6),slip=d===1;
   const dest=slip?adjOf(n)[Math.floor(Math.random()*adjOf(n).length)]:n;
   const ip={k:'dice',icePop:true,who:p.name,where:SIDE(n),wasWeak:false,raw:d,rr:null,mir:false,coop:0,spot:0,pen:0,r:d,
-   res:slip?`미끄러졌다! ${SIDE(dest)}(으)로 이동`:`${SIDE(n)}(으)로 이동`,notes:[`얼음길: ${SIDE(p.loc)} → ${SIDE(n)} 이동 중`],dice:null,cap:false,low:false,done:false,
+   res:slip?`미끄러졌다! ${SIDE(dest)}(으)로 이동`:`${SIDE(n)}(으)로 이동`,fail:slip,great:false,notes:[`얼음길: ${SIDE(p.loc)} → ${SIDE(n)} 이동 중`],dice:null,cap:false,low:false,done:false,
    rollGroups:[{seq:false,hidden:false,dice:[{v:d,pick:true}]}],seal:null,sealDone:false};
   ip.onConfirm=()=>{p.loc=dest;log(slip?`얼음길: ${p.name}이(가) 미끄러져 ${SIDE(dest)}(으)로 이동`:`${p.name} → ${SIDE(n)} 이동`);after()};
   pop(ip);render();return;
@@ -1087,7 +1088,7 @@ function recordResult(){
   if(a.tiers){
    const t=achTier(a,ctx);
    if(t>(ach.tier[a.id]||0)){ach.tier[a.id]=t;if(!ach.done[a.id])ach.done[a.id]=new Date().toISOString().slice(0,10);newAch.push({name:achLabel(a,ctx)})}
-  }else if(!ach.done[a.id]&&a.check(ctx)){ach.done[a.id]=new Date().toISOString().slice(0,10);newAch.push(a)}
+  }else if(a.winter){if(readWinter()[a.winter]>=a.goal&&!ach.done[a.id]){ach.done[a.id]=new Date().toISOString().slice(0,10);newAch.push(a)}}else if(!ach.done[a.id]&&a.check&&a.check(ctx)){ach.done[a.id]=new Date().toISOString().slice(0,10);newAch.push(a)}
  });
  if(newAch.length)saveAch(ach);
  let dailyFirst=false;
@@ -1354,9 +1355,9 @@ const UPDATES=[
  {t:'겨울 이벤트 예고',l: 
   ['도시에도 또 한 번 겨울이 찾아왔습니다. 겨울 이벤트 \'도시의 겨울\'이 2027년 1월 1일부터 2027년 1월 31일까지 한 달 동안 진행됩니다.',
    '이지·노멀·하드 모드에 특수 균열(🔵)이 추가됩니다. 해당 균열을 대상으로 판정을 진행했을 때 1, 2, 3, 4가 나오면 SAN이 1 감소하고, 5와 6이 나오면 SAN이 2 회복됩니다. 특수 균열은 균열 소멸 판정에 성공해도 사라지지 않으며, 라운드가 끝나면 자동으로 소멸됩니다. 특수 균열을 대상으로 하는 균열 소멸 판정에는 협력 보너스와 AREA 보너스가 적용되지 않습니다.',
-   '이지·노멀·하드 모드에 특수 위기 카드 2종이 추가됩니다. \'벽난로의 온기\'(이번 라운드에서 휴식과 지원으로 회복하는 SAN이 1 증가합니다. 능력으로 인한 회복은 제외됩니다.), \'얼음길\'(이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. 능력으로 인한 이동에는 적용되지 않습니다.)',
-   '\'도시의 겨울\' 이벤트 미션을 완료하면 특수 칭호 3종과 이벤트 테마 \'도시의 겨울\'을 획득할 수 있습니다.']},
- {t:'신규 컨텐츠 추가',l: 
+   '이지·노멀·하드 모드에 특수 위기 카드 2종이 추가됩니다. \'벽난로의 온기\'(이번 라운드에서 \'휴식\'과 \'지원\'으로 회복하는 SAN이 1 증가합니다. \'능력\'으로 인한 회복에는 적용되지 않습니다.), \'얼음길\'(지역을 이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. \'능력\'으로 인한 이동에는 적용되지 않습니다.)',
+   '\'도시의 겨울\' 이벤트 미션을 완료하면 특수 칭호 3종과 이벤트 테마 \'도시의 겨울\'을 획득할 수 있습니다.',]},
+ {t:'신 컨텐츠 추가',l: 
   ['신규 추적자 \'이방인\'이 도시를 찾아왔습니다. 숨겨진 과거를 가지고 있는 소녀와 함께 이 도시를 위험에서 지켜주세요.',
    '도시는 처음인가요? 신규 모드 \'이지 모드\'를 추가했습니다. 해당 모드에서는 규칙이 완화되어 붕괴도 10에서 시작해 20이면 패배하며, 위기 카드 30장 중 위험도가 낮은 18장만 사용합니다. 게임 규칙에 아직 익숙하지 않은 플레이어에게 추천합니다.',
    '목숨을 걸 준비가 됐나요? 신규 모드 \'하드 모드\'를 추가했습니다. 해당 모드에서는 위기 카드를 한 라운드에 2장씩 뽑아 적용합니다.',
@@ -1692,7 +1693,27 @@ const THEMES=[
  {k:'winter',name:'도시의 겨울',icon:'❄️',desc:'밝은 파랑과 흰색 · 겨울 이벤트 미션 완료 보상'},
 ];
 function curTheme(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
-function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
+
+let snowCv=null,snowFlakes=[],snowRaf=0;
+function updateSnow(){
+ const winter=document.documentElement.getAttribute('data-theme')==='winter';
+ if(winter&&!snowCv){
+  snowCv=document.createElement('canvas');
+  snowCv.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1';
+  document.body.appendChild(snowCv);
+  const ctx=snowCv.getContext('2d');
+  const resize=()=>{snowCv.width=innerWidth;snowCv.height=innerHeight;
+   const n=Math.round(200*innerWidth/1008);
+   snowFlakes=Array.from({length:n},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:(1+Math.random()*2.2)*1.7,s:(.3+Math.random()*.7)*1.4,ph:Math.random()*6.28}));};
+  resize();addEventListener('resize',resize);
+  const tick=t=>{if(!snowCv)return;ctx.clearRect(0,0,snowCv.width,snowCv.height);ctx.fillStyle='rgba(255,255,255,1)';
+   snowFlakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(t/1600+f.ph)*.25;if(f.y>snowCv.height+4){f.y=-4;f.x=Math.random()*snowCv.width}
+   ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();});
+   snowRaf=requestAnimationFrame(tick);};
+  snowRaf=requestAnimationFrame(tick);
+ }else if(!winter&&snowCv){cancelAnimationFrame(snowRaf);snowCv.remove();snowCv=null;snowFlakes=[]}
+}
+function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);updateSnow()}
 function setTheme(k){try{localStorage.setItem(THEME_KEY,k)}catch(e){}applyTheme();render();showTheme()}
 function showTheme(){
  const cur=curTheme();
