@@ -49,16 +49,17 @@ const CH=[
   p:'침묵 — 다른 추적자에게 지원 행동을 할 수 없으며, 협력 보너스의 대상이 되지 않습니다.',
   x:'귀환 — 균열이 가장 많은 지역(여러 곳이면 무작위)으로 ACT 소모 없이 이동한 뒤 SAN이 2 감소합니다. 이상 상태의 이방인은 다른 추적자의 지원을 받을 수 없으며, 라운드가 끝날 때 같은 지역에 추적자가 한 명 이상 있으면 SAN이 1 회복됩니다.'}
 ];
-const IMGS = {
-  surgeon:  'images/surgeon.png',
-  actress:  'images/actress.png',
-  killer:   'images/killer.png',
-  investor: 'images/investor.png',
-  pilot:    'images/pilot.png',
-  writer:   'images/writer.png',
-  detective:'images/detective.png',
-  stranger: 'images/stranger.png'
+const IMGS={
+ surgeon:{day:'images/surgeon.png',night:'images/surgeon_night.png',winter:'images/surgeon_winter.png'},
+ actress:{day:'images/actress.png',night:'images/actress_night.png',winter:'images/actress_winter.png'},
+ killer:{day:'images/killer.png',night:'images/killer_night.png',winter:'images/killer_winter.png'},
+ investor:{day:'images/investor.png',night:'images/investor_night.png',winter:'images/investor_winter.png'},
+ pilot:{day:'images/pilot.png',night:'images/pilot_night.png',winter:'images/pilot_winter.png'},
+ writer:{day:'images/writer.png',night:'images/writer_night.png',winter:'images/writer_winter.png'},
+ detective:{day:'images/detective.png',night:'images/detective_night.png',winter:'images/detective_winter.png'},
+ stranger:{day:'images/stranger.png',night:'images/stranger_night.png',winter:'images/stranger_winter.png'}
 };
+function imgOf(k){try{const t=localStorage.getItem('sc-theme')||'auto';const dark=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);return t==='winter'?IMGS[k].winter:dark?IMGS[k].night:IMGS[k].day}catch(e){return IMGS[k].day}}
 const SIDE=n=>AREAS[((G&&G.map)?G.map[n-1]:n)-1].name;
 const EMO=n=>AREAS[((G&&G.map)?G.map[n-1]:n)-1].e;
 const idOf=n=>(G&&G.map)?G.map[n-1]:n;
@@ -117,6 +118,8 @@ const CARDS=[
  {name:'뒤바뀐 지도',draw:true,desc:'광장을 제외한 지역 중 2개를 추첨합니다. 두 지역의 위치가 서로 바뀌며, 지역 번호는 그대로 유지된 채 지역 이름·균열·추적자가 함께 이동합니다.',set(){
   const a=rnd(6),b=[1,2,3,4,5,6].filter(x=>x!==a)[rnd(5)-1],na=SIDE(a),nb=SIDE(b);
   swapMap(a,b);G.fx.swapMap=[a,b];G.fx.note=`${na} ${a}번→${b}번, ${nb} ${b}번→${a}번`;log(`뒤바뀐 지도: ${na}(${a}번)과(와) ${nb}(${b}번)의 위치 교환`)}},
+ {name:'얼음길',desc:'이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. 능력으로 인한 이동에는 적용되지 않습니다.',set(){G.fx.ice=true}},
+ {name:'벽난로의 온기',desc:'이번 라운드에서 휴식과 지원으로 회복하는 SAN이 1 증가합니다. 능력으로 인한 회복은 제외됩니다.',set(){G.fx.hearth=true}},
  {name:'환각의 잔영',desc:'균열 소멸 판정을 대성공해도 SAN이 회복되지 않습니다.',set(){G.fx.noGreatHeal=true}}
 ];
 const MODES={
@@ -136,10 +139,21 @@ const CARD_GRP={
  '전염되는 광기':'SAN 연쇄','공명하는 악몽':'SAN 연쇄','동조':'SAN 연쇄',
  '도시가 숨을 쉰다':'균열 상태','뒤바뀐 균열':'균열 상태',
  '불안한 밤':'회복','환각의 잔영':'회복',
- '빌려온 시간':'붕괴도','기록되지 않은 희생':'붕괴도'
+ '빌려온 시간':'붕괴도','기록되지 않은 희생':'붕괴도','얼음길':'이동','벽난로의 온기':'회복'
 };
 const grpOf=c=>CARD_GRP[c.name]||null;
 const grpClash=(a,b)=>{const g=grpOf(a);return !!g&&g===grpOf(b)};
+const WINTER_KEY='sc-winter';
+const EVENT_CARDS=new Set(['얼음길','벽난로의 온기']);
+function eventActive(){const t=dailyDate();return t>='2027-01-01'&&t<='2027-01-31'}
+function eventEnded(){return dailyDate()>'2027-01-31'}
+function readWinter(){try{return Object.assign({cards:0,meet:0,judge:0},JSON.parse(localStorage.getItem(WINTER_KEY))||{})}catch(e){return{cards:0,meet:0,judge:0}}}
+function bumpWinter(k){if(!eventActive())return;const w=readWinter();w[k]++;try{localStorage.setItem(WINTER_KEY,JSON.stringify(w))}catch(e){}}
+function winterMissions(){const w=readWinter();return[
+ {id:'winter-cards',name:'도시의 겨울을 견딘 자',desc:"위기 카드 '벽난로의 온기'·'얼음길' 누적 3회 발동하기",v:w.cards,goal:3},
+ {id:'winter-meet',name:'파란 균열의 목격자',desc:'특수 균열(🔵) 10회 만나기',v:w.meet,goal:10},
+ {id:'winter-judge',name:'파란 균열의 도전자',desc:'특수 균열(🔵) 15회 판정하기',v:w.judge,goal:15}]}
+function winterThemeUnlocked(){return winterMissions().every(m=>m.v>=m.goal)}
 let MODE='easy';
 try{const saved=localStorage.getItem('sc-mode');if(MODES[saved])MODE=saved}catch(e){}
 function setMode(m){MODE=m;try{localStorage.setItem('sc-mode',m)}catch(e){}render()}
@@ -196,7 +210,7 @@ function crackPop(){
  const E=G.evd;
  pop({k:'ev',note:G.rnote||'',title:`${G.round}라운드 · 사건 단계`,spin:[`개수: ${E.spins.reduce((a,b)=>a+b,0)}개`],
   areas:Object.keys(E.placed).map(Number).sort((a,b)=>a-b).map(n=>`${SIDE(n)}: ${E.placed[n]}`),
-  rest:Object.keys(E.rest).map(Number).sort((a,b)=>a-b).map(n=>`${SIDE(n)}: 약화된 균열 회복 ${E.rest[n]}`).concat(Object.keys(E.wd||{}).map(Number).sort((a,b)=>a-b).map(n=>`${SIDE(n)}: 균열 발생 무효화 ${E.wd[n]}`)),
+  rest:(E.blue?[`${SIDE(E.blue)}에 특수 균열 등장`]:[]).concat(Object.keys(E.rest).map(Number).sort((a,b)=>a-b).map(n=>`${SIDE(n)}: 약화된 균열 회복 ${E.rest[n]}`).concat(Object.keys(E.wd||{}).map(Number).sort((a,b)=>a-b).map(n=>`${SIDE(n)}: 균열 발생 무효화 ${E.wd[n]}`))),
   lost:E.lost});
  G.evd=null;
 }
@@ -217,7 +231,7 @@ function startGame(picks,mode,daily){
  let rngState=daily?hashSeed('sc-daily-'+daily):0;
  G={players,areas:AREAS.map(()=>({cracks:[]})),mode:mode||'normal',daily:daily||null,rngState,maxCollapse:MODES[mode||'normal'].max,collapse:MODES[mode||'normal'].start,round:0,turn:0,card:null,choice:null,pop:[],col:null,fx:{},stats:{judge:0,success:0,great:0,removed:{},abnormal:0,peak:MODES[mode||'normal'].start,ability:0,rest:0,support:0,cardsSeen:[]},map:[1,2,3,4,5,6,7],ward:{},judged:new Set(),log:[],over:null,extra:0,
   deck: (() => {
-  const deck = CARDS.filter(c=>mode!=='easy'||!EASY_OUT.has(c.name));
+  const deck = CARDS.filter(c=>(mode!=='easy'||!EASY_OUT.has(c.name))&&(!EVENT_CARDS.has(c.name)||(eventActive()&&!daily)));
 
   for (let i = deck.length - 1; i > 0; i--) {
     let rv;
@@ -286,6 +300,11 @@ function startRound(){
     addCrack(rnd(7));
   }
 }
+ if(!G.daily&&eventActive()&&Math.random()<0.3){
+  let mn=99;G.areas.forEach(a=>{mn=Math.min(mn,a.cracks.length)});
+  const cand=[];G.areas.forEach((a,i)=>{if(a.cracks.length===mn&&a.cracks.length<3)cand.push(i+1)});
+  if(cand.length){const n=cand[Math.floor(Math.random()*cand.length)];A(n).cracks.push({id:++cid,weak:false,blue:true,tried:[]});if(G.evd)G.evd.blue=n;bumpWinter('meet');log(`🔵 특수 균열이 ${SIDE(n)}에 등장`)}
+ }
  crackPop();
  const hard=G.mode==='hard',need=hard?2:1;
  if(G.players.some(p=>p.k==='writer')&&G.deck.length>=2){
@@ -311,7 +330,7 @@ function applyCards(cards){
   const prev=G.fx.note;G.col=[];
   applyCard(c);
   if(G.fx.note&&G.fx.note!==prev)notes.push(G.fx.note);
-  if(G.stats&&!G.stats.cardsSeen.includes(c.name))G.stats.cardsSeen.push(c.name);
+  if(G.stats&&!G.stats.cardsSeen.includes(c.name))G.stats.cardsSeen.push(c.name);if(EVENT_CARDS.has(c.name))bumpWinter('cards');
   items.push({card:c,lines:c.draw?(G.col||[]):[]});
   log(`위기 카드: ${c.name}${cards.length>1?' 발동':''}`);
   G.deck.push(c);
@@ -356,6 +375,7 @@ function endTurn(){
 }
 function collapsePhase(){
  G.col=null;
+ G.areas.forEach(a=>{a.cracks=a.cracks.filter(c=>!c.blue)});
  const total=G.areas.reduce((s,a)=>s+a.cracks.length,0);
  const d=total===0?-2:total===1?-1:total===2?0:total===3?1:2,ex=G.extra,bw=G.fx.borrow||0;
  G.extra=0;G.cp={total,d,ex,bw};
@@ -629,7 +649,7 @@ function judgeCore(p, no, id, cost, free, onComplete) {
     ),
     done: false,
     rollGroups,
-    seal: (!fail && f.seal) ? {d:diceRnd(6), to:nextNo(no)} : null,
+    seal: null,
     sealDone: false
   };
 
@@ -739,7 +759,7 @@ function judgeCore(p, no, id, cost, free, onComplete) {
         const opts = [];
 
         G.areas.forEach((ar, i) => {
-          ar.cracks.forEach(x => {
+          ar.cracks.filter(x=>!x.blue).forEach(x => {
             const k = (i + 1) + ':' + x.weak;
 
             if (!seen.has(k)) {
@@ -776,18 +796,14 @@ function judgeCore(p, no, id, cost, free, onComplete) {
         }
       }
 
-      // 불완전한 봉인: 팝업에서 굴린 추가 주사위 결과를 적용
-      if (result.seal) {
-        const {d, to} = result.seal;
-        let t = `불완전한 봉인: 추가 주사위 ${d}`;
-        if (d <= 2) {
-          addCrack(to);
-          t += ` → ${SIDE(to)}에 균열 발생`;
-        } else {
-          t += ' → 변화 없음';
-        }
-        log(t);
-        res += ' · ' + t;
+      // 불완전한 봉인: 확인 후 별도 주사위 팝업으로 굴린다
+      if (f.seal) {
+        const sd = diceRnd(6), to = nextNo(no);
+        const sp = {k:'dice',sealPop:true,who:p.name,where:SIDE(no),wasWeak:false,raw:sd,rr:null,mir:false,coop:0,spot:0,pen:0,r:sd,
+          res:sd<=2?`${SIDE(to)}에 균열 발생`:'변화 없음',notes:['불완전한 봉인 · 추가 주사위'],dice:null,cap:false,low:false,done:false,
+          rollGroups:[{seq:false,hidden:false,dice:[{v:sd,pick:true}]}],seal:null,sealDone:false};
+        sp.onConfirm=()=>{let t=`불완전한 봉인: 추가 주사위 ${sd}`;if(sd<=2){addCrack(to);t+=` → ${SIDE(to)}에 균열 발생`}else t+=' → 변화 없음';log(t);after()};
+        pop(sp);
       }
     }
 
@@ -861,6 +877,21 @@ function doJudge(no, id) {
 
   render();
 }
+function doBlue(id){
+ const p=cur(),c=A(p.loc).cracks.find(x=>x.id===id);
+ if(!c||!c.blue||p.act<1||c.tried.includes(p.id))return;
+ const d=diceRnd(6),ok=d>=5;
+ const result={k:'dice',blue:true,who:p.name,where:SIDE(p.loc),wasWeak:false,raw:d,rr:null,mir:false,coop:0,spot:0,pen:0,r:d,
+  res:ok?'성공: SAN +2':'실패: SAN -1',notes:['특수 균열: AREA·협력 보너스 미적용'],dice:null,cap:false,low:false,done:false,
+  rollGroups:[{seq:false,hidden:false,dice:[{v:d,pick:true}]}],seal:null,sealDone:false};
+ result.onConfirm=()=>{
+  p.act-=1;c.tried.push(p.id);bumpWinter('judge');
+  if(ok){heal(p,2);if(G.stats)G.stats.blue=(G.stats.blue||0)+1;log(`${p.name} 🔵 특수 균열 판정 ${d}: 성공, SAN +2`)}
+  else{loseS(p,1);log(`${p.name} 🔵 특수 균열 판정 ${d}: 실패, SAN -1`)}
+  after();
+ };
+ pop(result);render();
+}
 function removeCrackById(no,id){A(no).cracks=A(no).cracks.filter(x=>x.id!==id)}
 function pickDet(i){
  const o=G.det.opts[i];G.det=null;removeCrackById(o.no,o.id);
@@ -878,16 +909,26 @@ function toggleMove(){G.moveMode=!G.moveMode;render()}
 function doMove(n){
  const p=cur(),cost=moveCost(p,n);
  if(!G.moveMode||!canMove(p,n))return;
- G.moveMode=false;p.act-=cost;p.loc=n;log(`${p.name} → ${SIDE(n)} 이동`);after();
+ G.moveMode=false;p.act-=cost;
+ if(G.fx.ice){
+  const d=diceRnd(6),slip=d===1;
+  const dest=slip?adjOf(n)[Math.floor(Math.random()*adjOf(n).length)]:n;
+  const ip={k:'dice',icePop:true,who:p.name,where:SIDE(n),wasWeak:false,raw:d,rr:null,mir:false,coop:0,spot:0,pen:0,r:d,
+   res:slip?`미끄러졌다! ${SIDE(dest)}(으)로 이동`:`${SIDE(n)}(으)로 이동`,notes:[`얼음길: ${SIDE(p.loc)} → ${SIDE(n)} 이동 중`],dice:null,cap:false,low:false,done:false,
+   rollGroups:[{seq:false,hidden:false,dice:[{v:d,pick:true}]}],seal:null,sealDone:false};
+  ip.onConfirm=()=>{p.loc=dest;log(slip?`얼음길: ${p.name}이(가) 미끄러져 ${SIDE(dest)}(으)로 이동`:`${p.name} → ${SIDE(n)} 이동`);after()};
+  pop(ip);render();return;
+ }
+ p.loc=n;log(`${p.name} → ${SIDE(n)} 이동`);after();
 }
 function costSup(p,q){let c=1;if(rem(p)&&q.loc!==p.loc)c=remoteCost(p,q.loc);if(p.k==='writer'||q.k==='writer')c++;return c}
 function doSup(i){
  const p=cur(),q=G.players[i];
  if(p.k==='stranger'||(q.k==='stranger'&&q.abnormal)||G.fx.noSupport||q.san>=q.max||q===p||!canSR(q.loc)||(q.loc!==p.loc&&!rem(p)))return;
  const c=costSup(p,q);if(p.act<c)return;
- p.act-=c;if(G.stats)G.stats.support++;heal(q,1);if(q.loc!==p.loc)p.armP=false;log(`${p.name}이(가) ${q.name} 지원 (SAN +1)`);after();
+ p.act-=c;if(G.stats)G.stats.support++;heal(q,G.fx.hearth?2:1);if(q.loc!==p.loc)p.armP=false;log(`${p.name}이(가) ${q.name} 지원 (SAN +${G.fx.hearth?2:1})`);after();
 }
-function doRest(){const p=cur();if(p.k==='surgeon'||!canSR(p.loc)||p.san>=p.max||G.fx.noRestHeal)return;if(G.stats)G.stats.rest++;heal(p,1);log(`${p.name} 휴식 (SAN +1)`);endTurn();render()}
+function doRest(){const p=cur();if(p.k==='surgeon'||!canSR(p.loc)||p.san>=p.max||G.fx.noRestHeal)return;if(G.stats)G.stats.rest++;heal(p,G.fx.hearth?2:1);log(`${p.name} 휴식 (SAN +${G.fx.hearth?2:1})`);endTurn();render()}
 function doEnd(){log(`${cur().name} 턴 종료`);endTurn();render()}
 function doAbility(i){
  const p=cur(),a=ab(p);if(p.used||!canAbil(p))return;
@@ -916,7 +957,7 @@ function popNext() {
 function popHtml(o){
  if(o.k==='dice'){
   const sealHtml=o.seal?`<div class="pl" style="margin-top:8px"><div><b>불완전한 봉인</b> · 추가 주사위</div><div class="dice ${o.sealDone?'':'roll'}" id="seal-dice" style="font-size:44px">${o.sealDone?FACES[o.seal.d-1]:FACES[diceRnd(6)-1]}</div><div id="seal-res" style="${o.sealDone?'':'visibility:hidden'}">${o.seal.d<=2?`${SIDE(o.seal.to)}에 균열 발생`:'변화 없음'}</div></div>`:'';
-  const det=`<div class="pl"><div>${o.who} · ${o.where} · ${o.wasWeak?'약화된 균열':'일반 균열'}</div><div>주사위 ${o.dice?`${o.dice[0]} + ${o.dice[1]}`:o.raw}${o.coop?` ${o.coop>0?'+':'−'} 협력 ${Math.abs(o.coop)}`:''}${o.spot?` + 스포트라이트 ${o.spot}`:''}${o.pen?` − 역마살 ${o.pen}`:''}</div>${o.rr!==null?`<div>AREA 보너스 재굴림: ${o.rr} → ${o.mir?'낮은':'높은'} 수 적용</div>`:''}${(o.notes||[]).map(t=>`<div class="muted">${t}</div>`).join('')}<div><b>${o.dice?'합계':'최종'} ${o.r}</b>${o.cap&&o.r===6?' (최대 6으로 조정)':''}${o.low&&o.r===1?' (최소 1로 조정)':''} · ${o.res}</div></div>`;
+  const det=`<div class="pl"><div>${o.who} · ${o.where} · ${o.sealPop?'불완전한 봉인':o.icePop?'얼음길':o.blue?'🔵 특수 균열':o.wasWeak?'약화된 균열':'일반 균열'}</div><div>주사위 ${o.dice?`${o.dice[0]} + ${o.dice[1]}`:o.raw}${o.coop?` ${o.coop>0?'+':'−'} 협력 ${Math.abs(o.coop)}`:''}${o.spot?` + 스포트라이트 ${o.spot}`:''}${o.pen?` − 역마살 ${o.pen}`:''}</div>${o.rr!==null?`<div>AREA 보너스 재굴림: ${o.rr} → ${o.mir?'낮은':'높은'} 수 적용</div>`:''}${(o.notes||[]).map(t=>`<div class="muted">${t}</div>`).join('')}<div><b>${o.dice?'합계':'최종'} ${o.r}</b>${o.cap&&o.r===6?' (최대 6으로 조정)':''}${o.low&&o.r===1?' (최소 1로 조정)':''} · ${o.res}</div></div>`;
   const groups=o.rollGroups&&o.rollGroups.length?o.rollGroups:[{seq:false,hidden:false,dice:[{v:o.r,pick:true}]}];
   const diceHtml=groups.map((g,gi)=>`<span id="rollg-${gi}" style="${g.hidden&&!o.done?'display:none':''}">${gi?'<span class="muted" style="font-size:22px;vertical-align:middle"> · </span>':''}${g.dice.map((s,di)=>`<span class="dice" id="roll-${gi}-${di}" style="${o.done&&!s.pick?'opacity:.35':''}">${o.done?FACES[s.v-1]:FACES[diceRnd(6)-1]}</span>`).join(' ')}</span>`).join('');
   return `<div class="over"><div class="card"><div style="text-align:center">${diceHtml}</div><div id="dres" style="${o.done?'':'visibility:hidden'}">${det}${sealHtml}</div><button class="pri" id="pok" ${o.done&&(!o.seal||o.sealDone)?'':'disabled'} onclick="popNext()">확인</button></div></div>`;
@@ -1003,6 +1044,9 @@ const ACH=[
  {id:'cum-hard',cat:'누적',name:'도시의 마지막 희망',desc:'하드 모드 통산 승리 달성하기',unit:'승',tiers:[5,10,25,50],value:c=>(c.records.hard||{}).win||0},
  {id:'cum-judge',cat:'누적',name:'행운이 내 편이길',desc:'통산 판정 달성하기',unit:'회',tiers:[100,250,500,1000],value:c=>c.totals.judge},
  {id:'cum-removed',cat:'누적',name:'균열 청소부',desc:'통산 균열 소멸 달성하기',unit:'개',tiers:[100,250,500,1000],value:c=>c.totals.removed},
+ {id:'winter-cards',cat:'특수/이벤트',name:'❄️ 도시의 겨울을 견딘 자',desc:"'도시의 겨울' 이벤트에서 위기 카드 '벽난로의 온기'·'얼음길' 누적 3회 발동하기",winter:'cards',goal:3},
+ {id:'winter-meet',cat:'특수/이벤트',name:'❄️ 파란 균열의 목격자',desc:"'도시의 겨울' 이벤트에서 특수 균열(🔵) 10회 만나기",winter:'meet',goal:10},
+ {id:'winter-judge',cat:'특수/이벤트',name:'❄️ 파란 균열의 도전자',desc:"'도시의 겨울' 이벤트에서 특수 균열(🔵) 15회 판정하기",winter:'judge',goal:15},
  {id:'blockbuster',cat:'히든',hidden:true,name:'블록버스터',desc:'영화배우와 작가 2인 파티로 하드 모드 승리하기',
   check:c=>c.win&&c.mode==='hard'&&c.players.length===2&&c.players.some(p=>p.k==='actress')&&c.players.some(p=>p.k==='writer')},
  {id:'bare-hands',cat:'히든',hidden:true,name:'맨손으로',desc:'능력을 한 번도 쓰지 않고 승리하기',check:c=>c.win&&c.stats.ability===0},
@@ -1016,7 +1060,7 @@ const ACH=[
 const ROMAN=['','I','II','III','IV'];
 function achTier(a,ctx){if(!a.tiers)return 0;const v=a.value(ctx);let t=0;a.tiers.forEach((n,i)=>{if(v>=n)t=i+1});return t}
 function achCtxOf(rec){return{records:rec,totals:rec._total||{judge:0,removed:0},totalWin:['easy','normal','hard'].reduce((s,m)=>s+((rec[m]||{}).win||0),0)}}
-function achDone(a,ach,ctx){return a.tiers?achTier(a,ctx)>=1:!!ach.done[a.id]}
+function achDone(a,ach,ctx){if(a.winter)return readWinter()[a.winter]>=a.goal;return a.tiers?achTier(a,ctx)>=1:!!ach.done[a.id]}
 function achLabel(a,ctx){const t=a.tiers?achTier(a,ctx):0;return a.name+(t>0?' '+ROMAN[t]:'')}
 function readAch(){try{const a=JSON.parse(localStorage.getItem(ACH_KEY));return a&&a.done?a:{done:{},title:null}}catch(e){return{done:{},title:null}}}
 function saveAch(a){try{localStorage.setItem(ACH_KEY,JSON.stringify(a))}catch(e){}}
@@ -1307,7 +1351,12 @@ function cancelAbility(){
 }
 function footHtml(){return `<div class="foot">게임에 대한 건의사항이나 발견한 문제는 아래 링크에 남겨 주세요.<br><a href="https://forms.gle/ckWihTmCcQaR1gpcA" target="_blank" rel="noopener noreferrer">https://forms.gle/ckWihTmCcQaR1gpcA</a></div>`}
 const UPDATES=[
- {t:'신 컨텐츠 추가',l: 
+ {t:'겨울 이벤트 예고',l: 
+  ['도시에도 또 한 번 겨울이 찾아왔습니다. 겨울 이벤트 \'도시의 겨울\'이 2027년 1월 1일부터 2027년 1월 31일까지 한 달 동안 진행됩니다.',
+   '이지·노멀·하드 모드에 특수 균열(🔵)이 추가됩니다. 해당 균열을 대상으로 판정을 진행했을 때 1, 2, 3, 4가 나오면 SAN이 1 감소하고, 5와 6이 나오면 SAN이 2 회복됩니다. 특수 균열은 균열 소멸 판정에 성공해도 사라지지 않으며, 라운드가 끝나면 자동으로 소멸됩니다. 특수 균열을 대상으로 하는 균열 소멸 판정에는 협력 보너스와 AREA 보너스가 적용되지 않습니다.',
+   '이지·노멀·하드 모드에 특수 위기 카드 2종이 추가됩니다. \'벽난로의 온기\'(이번 라운드에서 휴식과 지원으로 회복하는 SAN이 1 증가합니다. 능력으로 인한 회복은 제외됩니다.), \'얼음길\'(이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. 능력으로 인한 이동에는 적용되지 않습니다.)',
+   '\'도시의 겨울\' 이벤트 미션을 완료하면 특수 칭호 3종과 이벤트 테마 \'도시의 겨울\'을 획득할 수 있습니다.']},
+ {t:'신규 컨텐츠 추가',l: 
   ['신규 추적자 \'이방인\'이 도시를 찾아왔습니다. 숨겨진 과거를 가지고 있는 소녀와 함께 이 도시를 위험에서 지켜주세요.',
    '도시는 처음인가요? 신규 모드 \'이지 모드\'를 추가했습니다. 해당 모드에서는 규칙이 완화되어 붕괴도 10에서 시작해 20이면 패배하며, 위기 카드 30장 중 위험도가 낮은 18장만 사용합니다. 게임 규칙에 아직 익숙하지 않은 플레이어에게 추천합니다.',
    '목숨을 걸 준비가 됐나요? 신규 모드 \'하드 모드\'를 추가했습니다. 해당 모드에서는 위기 카드를 한 라운드에 2장씩 뽑아 적용합니다.',
@@ -1322,7 +1371,6 @@ const UPDATES=[
   ['게임 진입 전 추적자 선택 화면의 UI를 개편했습니다.',
    '주사위 판정 연출을 개선했습니다. 이제 위기 카드 \'불완전한 봉인\'이 발동하면, 판정 팝업 안에서 추가 주사위가 이어서 굴러가고 균열 발생 여부가 표시됩니다.',
    '추적자 행동판을 개편했습니다. 이제 행동 버튼이 크기가 통일된 4칸 격자(좁은 화면에서는 2칸)로 배치됩니다. 또한 행동 버튼 아래에 비용과 효과가 작은 글씨로 표시됩니다. ACT 소모량은 위기 카드·특성·능력·패널티의 영향을 반영한 실제 비용으로 표시되며, 이동 비용이 지역마다 다르면 \'0~1 ACT 소모\'처럼 범위로 보여줍니다. 지원·응급 치료·휴식 버튼에는 SAN 회복량도 함께 표시됩니다.',
-   '추적자의 SAN이 0 미만으로 감소하면 음수로 표기되도록 수정했습니다.',
    '\'이동\' 버튼이 추가됐습니다. 이제 이동 버튼을 누른 뒤 갈 수 있는 지역을 눌러 이동할 수 있으며, 이동 버튼을 다시 누르면 취소됩니다.']}, 
 ];
 function updHtml(){return `<div class="card"><b>업데이트 내역(2026년 12월 30일)</b><div class="upd">${UPDATES.map(u=>`<h5>${u.t}</h5>${u.l.map(t=>`<div>· ${t}</div>`).join('')}`).join('')}</div></div>`}
@@ -1362,7 +1410,7 @@ function showSelInfo(k){
  const picked=SEL&&SEL.picks.includes(k);
  const full=SEL&&SEL.picks.every(k=>k);
  document.getElementById('modal').innerHTML=`<div class='over' onclick='if(event.target===this)hideRules()'><div class='card wide selinfo'>
-  <div class='selinfo-head'><img src="${IMGS[c.k]}" alt="${c.name}" onerror="this.style.display='none'"><div><h3 style='margin:0'>${c.name} <span class='muted'>${c.en}</span>${picked?` <span style='color:var(--acc);font-size:13px'>· ${SEL.picks.indexOf(k)+1}번째 행동</span>`:''}</h3><div class='muted'>${c.pos} · 운용 난이도 ${c.diff} · SAN ${c.san} / ACT ${c.act} / AREA ${c.area?AREAS[c.area-1].name:'없음'}</div><div class='selinfo-line'>${c.line||''}</div></div></div>
+  <div class='selinfo-head'><img src="${imgOf(c.k)}" alt="${c.name}" onerror="this.style.display='none'"><div><h3 style='margin:0'>${c.name} <span class='muted'>${c.en}</span>${picked?` <span style='color:var(--acc);font-size:13px'>· ${SEL.picks.indexOf(k)+1}번째 행동</span>`:''}</h3><div class='muted'>${c.pos} · 운용 난이도 ${c.diff} · SAN ${c.san} / ACT ${c.act} / AREA ${c.area?AREAS[c.area-1].name:'없음'}</div><div class='selinfo-line'>${c.line||''}</div></div></div>
   <div class='selinfo-body'>${infoBody(c)}</div>
   <div class='selinfo-foot'><button onclick='selInfoNav(-1)'>◀ 이전</button><button onclick='selInfoNav(1)'>다음 ▶</button><button class='pri' ${(!picked&&full)||(SEL&&(SEL.fixed===c.k||(SEL.daily&&c.k==='writer')))?'disabled':''} onclick="selInfoPick('${c.k}')">${SEL&&SEL.fixed===c.k?'🔒 고정':SEL&&SEL.daily&&c.k==='writer'?'오늘의 도시 제외':picked?'선택 해제':full?'인원이 다 찼어요':'이 추적자 선택'}</button><button onclick='hideRules()'>닫기</button></div>
  </div></div>`;
@@ -1430,7 +1478,7 @@ function showTransfer(){
 function closeTransfer(){transferOpen=false;transferMsg='';hideRules()}
 function exportCode(){
  try{
-  const data={v:1,records:localStorage.getItem(REC_KEY),save:localStorage.getItem(SAVE_KEY),mode:localStorage.getItem('sc-mode'),ach:localStorage.getItem(ACH_KEY),daily:localStorage.getItem(DAILY_KEY)};
+  const data={v:1,records:localStorage.getItem(REC_KEY),save:localStorage.getItem(SAVE_KEY),mode:localStorage.getItem('sc-mode'),ach:localStorage.getItem(ACH_KEY),daily:localStorage.getItem(DAILY_KEY),winter:localStorage.getItem(WINTER_KEY)};
   return 'SC1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
  }catch(e){return ''}
 }
@@ -1446,6 +1494,7 @@ function importCode(){
   if(data.mode&&MODES[data.mode]){MODE=data.mode;localStorage.setItem('sc-mode',data.mode)}
   if(data.ach)localStorage.setItem(ACH_KEY,data.ach);
   if(data.daily)localStorage.setItem(DAILY_KEY,data.daily);
+  if(data.winter)localStorage.setItem(WINTER_KEY,data.winter);
   transferMsg='기록을 가져왔어요.';
  }catch(e){transferMsg='코드를 읽지 못했어요. 전체를 빠짐없이 복사했는지 확인해주세요.'}
  render();if(transferOpen)showTransfer();
@@ -1461,8 +1510,8 @@ function setTitle(id){const a=readAch(),ctx=achCtxOf(readRecords());const t=ACH.
 function showAch(){
  const ach=readAch(),rec=readRecords();
  const ctx=achCtxOf(rec);
- const cats=[...new Set(ACH.map(a=>a.cat))];
- const doneN=ACH.filter(a=>achDone(a,ach,ctx)).length;
+ const cats=[...new Set(ACH.map(a=>a.cat))].filter(c=>c!=='특수/이벤트'||dailyDate()>='2027-01-01');
+ const visAch=ACH.filter(a=>a.cat!=='특수/이벤트'||dailyDate()>='2027-01-01');const doneN=visAch.filter(a=>achDone(a,ach,ctx)).length;
  const body=cats.map(cat=>{
   const items=ACH.filter(a=>a.cat===cat);
   return `<h4 style='margin:16px 0 4px'>${cat} <span class='muted'>${items.filter(a=>achDone(a,ach,ctx)).length} / ${items.length}</span></h4>`
@@ -1472,21 +1521,21 @@ function showAch(){
      const v=a.value(ctx),t=achTier(a,ctx),fin=t>=a.tiers.length,next=fin?null:a.tiers[t];
      const pct=fin?100:Math.min(100,Math.round(v/next*100));
      const desc=a.desc.replace('달성하기',(fin?a.tiers[a.tiers.length-1]:next)+a.unit+' 달성하기')+(fin?'':' · 다음 단계 '+ROMAN[t+1]);
-     return `<button ${done?`onclick="setTitle('${a.id}')" `:'disabled'} style="display:block;width:100%;text-align:left;box-sizing:border-box;padding:9px 12px;margin-top:6px;border-radius:11px;${done?'border:1.5px solid #e5484d;':'opacity:.65;'}${isTitle?'border-width:2.5px;':''}">
+     return `<button ${done?`onclick="setTitle('${a.id}')" `:'disabled'} style="display:block;width:100%;text-align:left;box-sizing:border-box;padding:9px 12px;margin-top:6px;border-radius:11px;${done?'border:1.5px solid var(--acc);':'opacity:.65;'}${isTitle?'border-width:2.5px;':''}">
       <span style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>${done?'🏆 ':''}${achLabel(a,ctx)}</b><span style='font-size:11px;font-weight:700;flex:none'>${isTitle?'대표 칭호':fin?'완료':v+' / '+next+a.unit}</span></span>
       <span class='muted' style='font-size:12px'>${desc}</span>
-      <span style="display:block;height:7px;border-radius:4px;background:#8883;overflow:hidden;margin-top:6px"><span style="display:block;height:100%;width:${pct}%;background:#e5484d;border-radius:4px"></span></span></button>`;
+      <span style="display:block;height:7px;border-radius:4px;background:#8883;overflow:hidden;margin-top:6px"><span style="display:block;height:100%;width:${pct}%;background:var(--acc);border-radius:4px"></span></span></button>`;
     }
     const name=done||!a.hidden?a.name:'???';
-    const desc=done||!a.hidden?a.desc:'조건은 비밀입니다';
-    const prog=!done&&a.prog?a.prog(ctx):null;
-    return `<button ${done?`onclick="setTitle('${a.id}')" `:'disabled'} style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;box-sizing:border-box;padding:9px 12px;margin-top:6px;border-radius:11px;${done?'border:1.5px solid #e5484d;':'opacity:.65;'}${isTitle?'border-width:2.5px;':''}">
+    const desc=(done||!a.hidden?a.desc:'조건은 비밀입니다')+(a.winter&&!done&&eventEnded()?' · ‘도시의 겨울’ 이벤트에서만 획득 가능':'');
+    const prog=!done?(a.winter?[Math.min(readWinter()[a.winter],a.goal),a.goal,'회']:a.prog?a.prog(ctx):null):null;
+    return `<button ${done?`onclick="setTitle('${a.id}')" `:'disabled'} style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;box-sizing:border-box;padding:9px 12px;margin-top:6px;border-radius:11px;${done?'border:1.5px solid var(--acc);':'opacity:.65;'}${isTitle?'border-width:2.5px;':''}">
      <span><b>${done?'🏆 ':''}${name}</b><br><span class='muted' style='font-size:12px'>${desc}</span></span>
      <span style='font-size:11px;font-weight:700;flex:none'>${isTitle?'대표 칭호':done?ach.done[a.id]:prog?prog[0]+' / '+prog[1]+prog[2]:''}</span></button>`;
    }).join('');
  }).join('');
  document.getElementById('modal').innerHTML=`<div class='over' onclick='if(event.target===this)hideRules()'><div class='card wide rules'>
-  <h3 style='text-align:center;margin:0'>🏆 업적 <span class='muted'>${doneN} / ${ACH.length} 달성</span></h3>
+  <h3 style='text-align:center;margin:0'>🏆 업적 <span class='muted'>${doneN} / ${visAch.length} 달성</span></h3>
   <p class='muted' style='text-align:center'>달성한 업적을 눌러 대표 칭호로 걸 수 있어요.</p>
   ${body}
   <div style='text-align:center;margin-top:14px'><button class='pri' onclick='hideRules()'>닫기</button></div></div></div>`;
@@ -1512,7 +1561,13 @@ function renderStart(){
   <div class="bar"><b>🏙️ 오늘의 도시</b><span class="muted">${+dDate.slice(5,7)}월 ${+dDate.slice(8)}일 · 연속 도전 ${dailyStreak()}일</span></div>
   <div style="margin:7px 0 11px">오늘의 고정 추적자: <b>${dFixed.name}</b> <span class="muted">(매일 자정에 바뀝니다)</span></div>
   <div class="bar"><span class="muted" style="font-size:12px">오늘 기록: ${dRec?`${dRec.win?'승리':'패배'} · ${dRec.round}라운드 · ${dRec.party.join('/')}`:'아직 없음'}</span><span class="row"><button style="padding:9px 14px;font-weight:700" onclick="showDailyWhat()">❓ 오늘의 도시란?</button><button style="padding:9px 14px;font-weight:700" onclick="showDailyCal()">📅 달력</button><button class="pri" style="padding:9px 16px;font-weight:700" onclick="startDaily()">진입하기</button></span></div></div>`;
- return resume+dailyCard+`<div class="card"><b>게임 모드</b><div class="modegrid">${cards}</div>
+ const evDays=Math.ceil((new Date('2027-01-31T00:00:00Z')-new Date(dDate+'T00:00:00Z'))/86400000);
+ const eventCard=eventActive()?`<div class="card" style="margin-bottom:12px;border:2px solid #3a7bd5">
+  <div class="bar"><b style="color:#3a7bd5">❄️ 도시의 겨울 이벤트</b><span class="muted">종료까지 ${evDays}일 남음</span></div>
+  <div class="muted" style="margin:7px 0 11px">도시의 겨울을 맞이하여 '특수 균열'(🔵)과 '겨울 위기 카드' 2종류가 새로 등장합니다. 미션을 완료하면 칭호와 테마 '도시의 겨울'을 얻을 수 있습니다.<br>(이벤트 기간: 2027년 1월 1일 ~ 2027년 1월 31일)</div>
+  ${winterMissions().map(m=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span>❄️ ${m.name}<div class="muted" style="font-size:12px">${m.desc}</div></span><b>${Math.min(m.v,m.goal)} / ${m.goal}</b></div><div style="height:7px;border-radius:4px;background:#8883;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.min(100,m.v/m.goal*100)}%;background:#3a7bd5"></div></div></div>`).join('')}
+  <div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span>🎨 테마 '도시의 겨울'<div class="muted" style="font-size:12px">모든 미션 완료</div></span><b>${winterThemeUnlocked()?'획득 완료':'🔒'}</b></div></div></div>`:'';
+ return resume+eventCard+dailyCard+`<div class="card"><b>게임 모드</b><div class="modegrid">${cards}</div>
   <b style="display:block;margin-top:16px">추적자 인원</b>
   <div class="row" style="margin-top:7px">${[2,3,4,5,6].map(n=>`<button class="${START.count===n?'pri':''}" style="flex:1" onclick="START.count=${n};render()">${n}인</button>`).join('')}</div>
   <button class="pri" ${START.count?'':'disabled'} style="width:100%;margin-top:16px;padding:13px;font-weight:700;font-size:15px" onclick="SEL={count:START.count,picks:Array(START.count).fill(null),mode:MODE};render()">${START.count?`${MODES[MODE].name} · ${START.count}인으로 추적자 고르기`:'인원을 선택해주세요'}</button></div>`;
@@ -1529,7 +1584,7 @@ function renderSel(){
   const idx=SEL.picks.indexOf(c.k),picked=idx>=0;
   return `<div class="card${picked?' picked':''}" onclick="if(!event.target.closest('button'))selToggle('${c.k}')">${picked?`<div class="ord">${idx+1}</div>`:''}<div class="ph">
   <img
-    src="${IMGS[c.k]}"
+    src="${imgOf(c.k)}"
     alt="${c.name}"
     loading="lazy"
     onerror="this.style.display='none'; this.parentNode.classList.add('no-image')"
@@ -1552,7 +1607,7 @@ function render(){
   achBtn.style.display=G?'none':'';
   const trBtn=document.getElementById('transfer-btn');if(trBtn)trBtn.style.display=G?'none':'';
   const thBtn=document.getElementById('theme-btn');if(thBtn)thBtn.style.display=G?'none':'';
-  achBtn.innerHTML=`🏆 업적 <span class='muted'>${doneN}/${ACH.length}</span>`;
+  achBtn.innerHTML=`🏆 업적 <span class='muted'>${doneN}/${ACH.filter(a=>a.cat!=='특수/이벤트'||dailyDate()>='2027-01-01').length}</span>`;
   if(tl){const t=ACH.find(a=>a.id===ach.title&&achDone(a,ach,ctx));
    tl.style.display=!G&&t?'':'none';
    tl.innerHTML=t?`🏆 <b>「${achLabel(t,ctx)}」</b> <span class='muted'>대표 칭호</span>`:'';}}
@@ -1570,7 +1625,7 @@ function render(){
  <div class="muted">🃏 ${(G.cards&&G.cards.length)?G.cards.map(c=>`${c.name} — ${c.desc}`).join('<br>🃏 ')+(G.fx.note?`<br>→ <b>${G.fx.note}</b>`:''):'선택 중'}</div>${dbgHtml()}</div><div class='wrap'><div class='map'>`;
  AREAS.forEach(ar=>{
   const a=A(ar.n),isHere=p.loc===ar.n,adj=!G.over&&!G.choice&&G.moveMode&&canMove(p,ar.n);
-  const cr=a.cracks.length?a.cracks.map(c=>c.weak?'🟡':'🔴').join(''):'';
+  const cr=a.cracks.length?a.cracks.map(c=>c.blue?'🔵':c.weak?'🟡':'🔴').join(''):'';
   const toks=G.players.filter(q=>q.loc===ar.n).map(q=>`<span class="tok${q===p?' cur':''}${q.abnormal?' ab':''}">${G.fx.sync===q.id?'🔗':''}${G.fx.noAbil===q.id?'🔇':''}${q.ab?'🔀':''}${q.name}</span>`).join('');
   h+=`<div class="hw${isHere?' here':''}${adj?' adj':''}" style="left:${ar.x}%;top:${ar.y}%"><button class="hx" ${adj?`onclick="doMove(${ar.n})"`:'disabled'}><i style="background:${AREAS[idOf(ar.n)-1].c}"><b>${EMO(ar.n)}<br>${SIDE(ar.n)}</b><span>${cr}${G.fx.sealed===ar.n?'🚫':''}${G.fx.cut&&(G.fx.cut===ar.n||ar.n===7)?'✂️':''}${G.fx.resist===ar.n?'🪨':''}${G.fx.distrust===ar.n?'🌫️':''}${G.fx.swapMap&&G.fx.swapMap.includes(ar.n)?'🔀':''}${G.ward&&G.ward[ar.n]?'🛡':''}</span><span>${toks}</span></i></button></div>`;
  });
@@ -1582,10 +1637,11 @@ function render(){
  const mvTxt=Math.min(...mvCosts)===Math.max(...mvCosts)?`${mvCosts[0]} ACT 소모`:`${Math.min(...mvCosts)}~${Math.max(...mvCosts)} ACT 소모`;
  h+=`<button class="${G.moveMode?'pri':''}" ${canAnyMove?'':'disabled'} onclick="toggleMove()">🟢 이동<small>${mvTxt}</small></button>`;
  here.cracks.forEach(c=>{
-  if(p.armD)h+=`<button class="pri" ${p.act<2?'disabled':''} onclick="doInstant(${c.id})">🎯 ${c.weak?'약화':'일반'} 즉시 제거<small>2 ACT 소모 · SAN 1 감소</small></button>`;
+  if(c.blue)h+=`<button class="pri" ${p.act<1||c.tried.includes(p.id)?'disabled':''} onclick="doBlue(${c.id})">🔵 특수 균열 판정<small>1 ACT 소모 · 5·6 성공 시 SAN +2</small></button>`;
+  else if(p.armD)h+=`<button class="pri" ${p.act<2?'disabled':''} onclick="doInstant(${c.id})">🎯 ${c.weak?'약화':'일반'} 즉시 제거<small>2 ACT 소모 · SAN 1 감소</small></button>`;
   else h+=`<button class="pri" ${p.act<1||G.judged.has(c.id)||!canJudge(p.loc)?'disabled':''} onclick="doJudge(${p.loc},${c.id})">${c.weak?'🟡 약화된':'🔴 일반'} 균열 소멸 판정<small>1 ACT 소모</small></button>`;
  });
- if(rem(p))AREAS.forEach(ar=>{if(ar.n!==p.loc)A(ar.n).cracks.forEach(c=>{const k=remoteCost(p,ar.n);h+=`<button ${p.act<k||G.judged.has(c.id)||!canJudge(ar.n)?'disabled':''} onclick="doJudge(${ar.n},${c.id})">✈️ ${SIDE(ar.n)} ${c.weak?'🟡 약화된':'🔴 일반'} 균열 소멸 판정<small>${k} ACT 소모</small></button>`})});
+ if(rem(p))AREAS.forEach(ar=>{if(ar.n!==p.loc)A(ar.n).cracks.filter(c=>!c.blue).forEach(c=>{const k=remoteCost(p,ar.n);h+=`<button ${p.act<k||G.judged.has(c.id)||!canJudge(ar.n)?'disabled':''} onclick="doJudge(${ar.n},${c.id})">✈️ ${SIDE(ar.n)} ${c.weak?'🟡 약화된':'🔴 일반'} 균열 소멸 판정<small>${k} ACT 소모</small></button>`})});
  G.players.forEach(q=>{
   if(p.k==='stranger'||(q.k==='stranger'&&q.abnormal)||q===p||!canSR(q.loc)||(q.loc!==p.loc&&!rem(p)))return;
   const k=costSup(p,q);h+=`<button ${G.fx.noSupport||p.act<k||q.san>=q.max?'disabled':''} onclick="doSup(${q.id})">💉 지원: ${q.name}<small>${k} ACT 소모 · 대상 SAN 1 회복</small></button>`;
@@ -1596,7 +1652,7 @@ function render(){
   else h+=`<button ${(ab(p)==='killer'&&!here.cracks.length)||(ab(p)==='detective'&&!here.cracks.length)||(ab(p)==='stranger'&&!here.cracks.length)||(ab(p)==='investor'&&G.fx.lock)?'disabled':''} onclick="doAbility(0)">✨ ${ABN[ab(p)]}${ab(p)==='investor'&&G.fx.lock?' (엇갈린 신호로 무효)':''}</button>`;
  }
  if(p.arm||p.armD||p.armP||p.armT||p.armM)h+=`<button onclick='cancelAbility()'>↩ 능력 사용 취소</button>`;
- if(p.k!=='surgeon'&&canSR(p.loc))h+=`<button ${p.san>=p.max||G.fx.noRestHeal?'disabled':''} onclick='doRest()'>💤 휴식<small>본인 SAN 1 회복 · 턴 종료</small></button>`;
+ if(p.k!=='surgeon')h+=`<button ${p.san>=p.max||G.fx.noRestHeal||!canSR(p.loc)?'disabled':''} onclick='doRest()'>💤 휴식<small>본인 SAN 1 회복 · 턴 종료</small></button>`;
  h+=`<button onclick="doEnd()">턴 종료</button></div></div>`;
  h+=`<div class="card"><div class="log">${G.log.slice(0,12).map(t=>`<div>${t}</div>`).join('')}</div></div>`;
  if(G.pop.length)h+=popHtml(G.pop[0]);else if(G.choice)h+=`<div class="over"><div class="card"><h3>플롯 비틀기${G.choice.need>1?` (${G.choice.kept.length+1}/${G.choice.need})`:''}</h3><p class="muted">이번 라운드에서 발동할 위기 카드를 선택해주세요${G.choice.kept.length?`<br>이미 고른 카드: <b>${G.choice.kept.map(c=>c.name).join(', ')}</b>`:''}</p>${G.choice.cards.map((c,i)=>`<p><button class="pri" onclick="pickCard(${i})">${c.name}</button><br><span class="muted">${c.desc}</span></p>`).join('')}</div></div>`;
@@ -1633,14 +1689,15 @@ const THEMES=[
  {k:'light',name:'도시의 낮',icon:'☀️',desc:'아이보리와 버건디'},
  {k:'dark',name:'도시의 밤',icon:'🌙',desc:'짙은 갈색과 주황'},
  {k:'auto',name:'도시의 하루',icon:'🌓',desc:'기기 설정을 따라가요'},
+ {k:'winter',name:'도시의 겨울',icon:'❄️',desc:'밝은 파랑과 흰색 · 겨울 이벤트 미션 완료 보상'},
 ];
 function curTheme(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
 function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
-function setTheme(k){try{localStorage.setItem(THEME_KEY,k)}catch(e){}applyTheme();showTheme()}
+function setTheme(k){try{localStorage.setItem(THEME_KEY,k)}catch(e){}applyTheme();render();showTheme()}
 function showTheme(){
  const cur=curTheme();
  document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:380px;width:100%"><h3 style="margin:0 0 12px">🎨 테마</h3>
- ${THEMES.map(t=>`<button ${t.locked?'disabled':''} onclick="setTheme('${t.k}')" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:11px;border:2px solid ${cur===t.k?'var(--acc)':'var(--line)'};opacity:${t.locked?.55:1}"><b>${t.icon} ${t.name}</b>${cur===t.k?' <span style="color:var(--acc)">● 사용 중</span>':''}<div class="muted" style="font-size:12px;margin-top:2px">${t.locked?'🔒 '+t.desc:t.desc}</div></button>`).join('')}
+ ${THEMES.filter(t=>t.k!=='winter'||dailyDate()>='2027-01-01').map(t=>{t={...t,locked:t.k==='winter'&&!winterThemeUnlocked()};return `<button ${t.locked?'disabled':''} onclick="setTheme('${t.k}')" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:11px;border:2px solid ${cur===t.k?'var(--acc)':'var(--line)'};opacity:${t.locked?.55:1}"><b>${t.icon} ${t.name}</b>${cur===t.k?' <span style="color:var(--acc)">● 사용 중</span>':''}<div class="muted" style="font-size:12px;margin-top:2px">${t.locked?'🔒 '+t.desc:t.desc}</div></button>`}).join('')}
  <button class="pri" style="width:100%;padding:10px;font-weight:700" onclick="hideRules()">닫기</button></div></div>`;
 }
 function dailyStreak(){
@@ -1682,5 +1739,3 @@ function showDailyCal(y,m,sel){
  <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:12px" onclick="hideRules()">닫기</button></div></div>`;
 }
 applyTheme();
-
-
