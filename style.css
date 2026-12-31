@@ -148,4 +148,4 @@ details p {
 @media (max-width:640px){.acts .row{grid-template-columns:repeat(2,1fr)}}
 .hx:disabled{opacity:1}
 
-
+:root[data-theme="winter"]{color-scheme:light;--bg:#eef4fa;--card:#ffffff;--ink:#1d2b3a;--mute:#6b8098;--line:#c4d6e8;--acc:#3a7bd5;--ok:#2e9e6b;--warn:#e0a050}
