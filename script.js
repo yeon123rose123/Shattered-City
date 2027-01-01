@@ -251,7 +251,7 @@ function addCrack(no){
   if(G.ward&&G.ward[c]){delete G.ward[c];if(G.evd)G.evd.wd[c]=(G.evd.wd[c]||0)+1;log(`${SIDE(c)}: 균열 발생이 무효화됨 (지키고 싶은 마음)`);return}
   const a=A(c),w=a.cracks.find(x=>x.weak);
   if(w){w.weak=false;if(G.evd)G.evd.rest[c]=(G.evd.rest[c]||0)+1;log(`${SIDE(c)}: 약화된 균열이 일반 균열로 회복`);return}
-  if(a.cracks.length<3){a.cracks.push({id:++cid,weak:false});if(G.evd)G.evd.placed[c]=(G.evd.placed[c]||0)+1;log(`${SIDE(c)}에 균열 발생`+(c!==no?` (${SIDE(no)}에서 분산)`:''));return}
+  if(a.cracks.length<3){a.cracks.push({id:++cid,weak:false});if(G.evd)G.evd.placed[c]=(G.evd.placed[c]||0)+1;log(`${SIDE(c)}에 균열 발생`+(c!==no?` (${SIDE(no)}에서 분산)`:''));sfx('crack');return}
  }
  G.collapse+=.5;if(G.evd)G.evd.lost++;log(`${SIDE(no)}: 분산할 곳이 없어 균열 소멸, 붕괴도 +0.5`);
 }
@@ -323,7 +323,7 @@ function startRound(){
  finishStart();
  return;
 }
-function applyCards(cards){
+function applyCards(cards){sfx('card');
  
  G.cards=cards;G.card=cards[0]||null;
  const notes=[],items=[];
@@ -725,7 +725,7 @@ function judgeCore(p, no, id, cost, free, onComplete) {
       }
     } else {
       // 성공: 균열 제거
-      a.cracks = a.cracks.filter(x => x !== c);
+      a.cracks = a.cracks.filter(x => x !== c);sfx('seal');
 
       // 이방인의 특성 '지키고 싶은 마음': 혼자 있는 지역에서 성공하면 그 지역의 균열 발생/확산 1회 무효화
       // (동시에 보드에 1개까지만 유지됩니다)
@@ -779,7 +779,7 @@ function judgeCore(p, no, id, cost, free, onComplete) {
         } else if (free) {
           const o = opts[rnd(opts.length) - 1];
 
-          removeCrackById(o.no, o.id);
+          removeCrackById(o.no, o.id);sfx('seal');
 
           const t =
             `탐정의 직감 대성공: ${SIDE(o.no)}의 ` +
@@ -883,7 +883,7 @@ function doBlue(id){
  if(!c||!c.blue||p.act<1||c.tried.includes(p.id))return;
  const d=diceRnd(6),ok=d>=5;
  const result={k:'dice',blue:true,who:p.name,where:SIDE(p.loc),wasWeak:false,raw:d,rr:null,mir:false,coop:0,spot:0,pen:0,r:d,
-  res:ok?'성공: SAN +2':'실패: SAN -1',fail:!ok,great:false,notes:['특수 균열: AREA·협력 보너스 미적용'],dice:null,cap:false,low:false,done:false,
+  res:ok?'성공: SAN +2':'실패: SAN -1',fail:!ok,great:false,fail:!ok,great:false,notes:['특수 균열: AREA·협력 보너스 미적용'],dice:null,cap:false,low:false,done:false,
   rollGroups:[{seq:false,hidden:false,dice:[{v:d,pick:true}]}],seal:null,sealDone:false};
  result.onConfirm=()=>{
   p.act-=1;c.tried.push(p.id);bumpWinter('judge');
@@ -895,7 +895,7 @@ function doBlue(id){
 }
 function removeCrackById(no,id){A(no).cracks=A(no).cracks.filter(x=>x.id!==id)}
 function pickDet(i){
- const o=G.det.opts[i];G.det=null;removeCrackById(o.no,o.id);
+ const o=G.det.opts[i];G.det=null;removeCrackById(o.no,o.id);sfx('seal');
  const t=`${SIDE(o.no)}의 ${o.weak?'약화된':'일반'} 균열도 함께 소멸`;log('탐정의 직감: '+t);pop({k:'msg',title:'탐정의 직감 · 대성공',lines:[t]});after();
 }
 function detHtml(){
@@ -904,7 +904,7 @@ function detHtml(){
 function doInstant(id){
  const p=cur(),a=A(p.loc);
  if(!p.armD||p.act<2||!a.cracks.some(c=>c.id===id))return;
- p.act-=2;p.armD=false;a.cracks=a.cracks.filter(c=>c.id!==id);if(G.stats)G.stats.removed[p.id]=(G.stats.removed[p.id]||0)+1;if(p.k==='killer')loseS(p,1);log(p.k==='killer'?'킬러: 즉시 제거 (SAN -1)':`${p.name}: 즉시 제거`);after();
+ p.act-=2;p.armD=false;a.cracks=a.cracks.filter(c=>c.id!==id);sfx('seal');if(G.stats)G.stats.removed[p.id]=(G.stats.removed[p.id]||0)+1;if(p.k==='killer')loseS(p,1);log(p.k==='killer'?'킬러: 즉시 제거 (SAN -1)':`${p.name}: 즉시 제거`);after();
 }
 function toggleMove(){G.moveMode=!G.moveMode;render()}
 function doMove(n){
@@ -970,11 +970,11 @@ function popHtml(o){
  return `<div class="over"><div class="card"><h3>${o.title}</h3><div class="gauge"><i style="width:${Math.min(100,o.gauge/G.maxCollapse*100)}%"></i></div><p class="muted">도시 붕괴도 ${o.gauge} / ${G.maxCollapse}</p>${o.secs.map(([h,ls])=>`<div class="sec"><b>${h}</b>${L(ls)}</div>`).join('')}<button class="pri" onclick="popNext()">확인</button></div></div>`;
 }
 function rollAnim(){
- const o=G.pop[0];if(!o||o.k!=='dice'||o.done)return;
+ const o=G.pop[0];if(!o||o.k!=='dice'||o.done)return;if(!o.sfxRolled){o.sfxRolled=true;sfx('dice')}
  const groups=o.rollGroups&&o.rollGroups.length?o.rollGroups:[{seq:false,hidden:false,dice:[{v:o.r,pick:true}]}];
  let gi=0;
  const finish=()=>{
-  o.done=true;
+  o.done=true;sfx(o.great?'great':o.fail?'fail':'success');
   groups.forEach((g,gi2)=>g.dice.forEach((s,di)=>{if(!s.pick){const el=document.getElementById('roll-'+gi2+'-'+di);if(el)el.style.opacity='.35'}}));
   const dr=document.getElementById('dres');if(dr)dr.style.visibility='visible';
   if(o.seal&&!o.sealDone){
@@ -1032,6 +1032,8 @@ const ACH=[
  {id:'win-all-modes',cat:'첫걸음',name:'난 이 게임을 해봤어요',desc:'이지·노멀·하드 세 모드 모두에서 한 번씩 승리하기',
   check:c=>['easy','normal','hard'].every(m=>(c.records[m]||{}).win>0),
   prog:c=>[['easy','normal','hard'].filter(m=>(c.records[m]||{}).win>0).length,3,'모드']},
+ {id:'daily-first',cat:'첫걸음',name:'좋은 아침',desc:"'오늘의 도시'에 처음으로 도전하기",check:c=>!!c.daily},
+ {id:'daily-win',cat:'첫걸음',name:'오늘의 시민',desc:"'오늘의 도시'에 처음으로 승리하기",check:c=>!!c.daily&&c.win},
  {id:'comeback',cat:'위기 극복',name:'역전',desc:'붕괴도가 최대치의 80% 이상까지 올랐다가 승리하기',check:c=>c.win&&c.stats.peak>=c.maxCollapse*0.8},
  {id:'cliff',cat:'위기 극복',name:'벼랑 끝에서',desc:'붕괴도가 최대치보다 1 낮은 상태까지 갔다가 승리하기',check:c=>c.win&&c.stats.peak>=c.maxCollapse-1},
  {id:'no-abnormal',cat:'위기 극복',name:'아무도 잃지 않았다',desc:'아무도 이상 상태에 빠지지 않고 승리하기',check:c=>c.win&&c.stats.abnormal===0},
@@ -1045,11 +1047,13 @@ const ACH=[
  {id:'cum-hard',cat:'누적',name:'도시의 마지막 희망',desc:'하드 모드 통산 승리 달성하기',unit:'승',tiers:[5,10,25,50],value:c=>(c.records.hard||{}).win||0},
  {id:'cum-judge',cat:'누적',name:'행운이 내 편이길',desc:'통산 판정 달성하기',unit:'회',tiers:[100,250,500,1000],value:c=>c.totals.judge},
  {id:'cum-removed',cat:'누적',name:'균열 청소부',desc:'통산 균열 소멸 달성하기',unit:'개',tiers:[100,250,500,1000],value:c=>c.totals.removed},
+ {id:'daily-diary',cat:'누적',name:'일기 작성자',desc:"'오늘의 도시'에 누적 도전 달성하기",unit:'일',tiers:[7,15,30,100,365],value:c=>c.dailyDays},
  {id:'winter-cards',cat:'특수/이벤트',name:'❄️ 도시의 겨울을 견딘 자',desc:"'도시의 겨울' 이벤트에서 위기 카드 '벽난로의 온기'·'얼음길' 누적 3회 발동하기",winter:'cards',goal:3},
  {id:'winter-meet',cat:'특수/이벤트',name:'❄️ 파란 균열의 목격자',desc:"'도시의 겨울' 이벤트에서 특수 균열(🔵) 10회 만나기",winter:'meet',goal:10},
  {id:'winter-judge',cat:'특수/이벤트',name:'❄️ 파란 균열의 도전자',desc:"'도시의 겨울' 이벤트에서 특수 균열(🔵) 15회 판정하기",winter:'judge',goal:15},
  {id:'blockbuster',cat:'히든',hidden:true,name:'블록버스터',desc:'영화배우와 작가 2인 파티로 하드 모드 승리하기',
   check:c=>c.win&&c.mode==='hard'&&c.players.length===2&&c.players.some(p=>p.k==='actress')&&c.players.some(p=>p.k==='writer')},
+ {id:'lucky-seven',cat:'히든',hidden:true,name:'행운의 숫자',desc:'랜덤 선택을 7번 돌려 나온 추적자 파티로 게임 승리하기',check:c=>c.win&&c.lucky7},
  {id:'bare-hands',cat:'히든',hidden:true,name:'맨손으로',desc:'능력을 한 번도 쓰지 않고 승리하기',check:c=>c.win&&c.stats.ability===0},
  {id:'no-rest',cat:'히든',hidden:true,name:'쉬지 않는 도시',desc:'휴식과 지원을 한 번도 쓰지 않고 승리하기',check:c=>c.win&&c.stats.rest===0&&c.stats.support===0},
  {id:'debtor',cat:'히든',hidden:true,name:'빚쟁이',desc:'노멀 혹은 하드 모드에서 위기 카드 「빌려온 시간」을 발동하고 패배하기',
@@ -1060,7 +1064,7 @@ const ACH=[
 ];
 const ROMAN=['','I','II','III','IV'];
 function achTier(a,ctx){if(!a.tiers)return 0;const v=a.value(ctx);let t=0;a.tiers.forEach((n,i)=>{if(v>=n)t=i+1});return t}
-function achCtxOf(rec){return{records:rec,totals:rec._total||{judge:0,removed:0},totalWin:['easy','normal','hard'].reduce((s,m)=>s+((rec[m]||{}).win||0),0)}}
+function achCtxOf(rec){return{dailyDays:Object.keys(readDaily()).length,records:rec,totals:rec._total||{judge:0,removed:0},totalWin:['easy','normal','hard'].reduce((s,m)=>s+((rec[m]||{}).win||0),0)}}
 function achDone(a,ach,ctx){if(a.winter)return readWinter()[a.winter]>=a.goal;return a.tiers?achTier(a,ctx)>=1:!!ach.done[a.id]}
 function achLabel(a,ctx){const t=a.tiers?achTier(a,ctx):0;return a.name+(t>0?' '+ROMAN[t]:'')}
 function readAch(){try{const a=JSON.parse(localStorage.getItem(ACH_KEY));return a&&a.done?a:{done:{},title:null}}catch(e){return{done:{},title:null}}}
@@ -1069,7 +1073,7 @@ function achCtx(records){
  const totals=records._total||{judge:0,removed:0};
  const sum=k=>['easy','normal','hard'].reduce((s,m)=>s+((records[m]||{})[k]||0),0);
  return {win:G.over==='win',lose:G.over!=='win',mode:G.mode,round:G.round,maxCollapse:G.maxCollapse,
-  stats:G.stats,players:G.players,records,totals,totalWin:sum('win'),totalLose:sum('lose')};
+  stats:G.stats,players:G.players,lucky7:!!G.lucky7,daily:G.daily,dailyDays:Object.keys(readDaily()).length+(G.daily&&!readDaily()[G.daily]?1:0),records,totals,totalWin:sum('win'),totalLose:sum('lose')};
 }
 function recordResult(){
  if(G.recorded)return G.recordInfo;
@@ -1097,7 +1101,7 @@ function recordResult(){
  return G.recordInfo;
 }
 function overHtml(){
- const win=G.over==='win';
+ const win=G.over==='win';if(!G.sfxOver){G.sfxOver=true;sfx(win?'win':'lose')}
  const why=win?'도시 붕괴도 0 달성':G.over==='surrender'?'추적자들이 도시를 포기했다':G.collapse>=G.maxCollapse?`도시 붕괴도 ${G.maxCollapse} 도달`:'모든 추적자가 이상 상태';
  const tr=G.players.map(p=>`<div><b>${p.name}</b> · SAN ${sanH(p)}/${p.max} · ${p.abnormal?'이상 상태':'정상'} · ${SIDE(p.loc)}</div>`).join('');
  const cr=AREAS.map(a=>{const c=A(a.n).cracks,w=c.filter(x=>x.weak).length;return `<div>${a.name}: ${c.length?`일반 ${c.length-w}개 / 약화 ${w}개`:'균열 없음'}</div>`}).join('');
@@ -1352,29 +1356,21 @@ function cancelAbility(){
 }
 function footHtml(){return `<div class="foot">게임에 대한 건의사항이나 발견한 문제는 아래 링크에 남겨 주세요.<br><a href="https://forms.gle/ckWihTmCcQaR1gpcA" target="_blank" rel="noopener noreferrer">https://forms.gle/ckWihTmCcQaR1gpcA</a></div>`}
 const UPDATES=[
- {t:'겨울 이벤트 예고',l: 
-  ['도시에도 또 한 번 겨울이 찾아왔습니다. 겨울 이벤트 \'도시의 겨울\'이 2027년 1월 1일부터 2027년 1월 31일까지 한 달 동안 진행됩니다.',
-   '이지·노멀·하드 모드에 특수 균열(🔵)이 추가됩니다. 해당 균열을 대상으로 판정을 진행했을 때 1, 2, 3, 4가 나오면 SAN이 1 감소하고, 5와 6이 나오면 SAN이 2 회복됩니다. 특수 균열은 균열 소멸 판정에 성공해도 사라지지 않으며, 라운드가 끝나면 자동으로 소멸됩니다. 특수 균열을 대상으로 하는 균열 소멸 판정에는 협력 보너스와 AREA 보너스가 적용되지 않습니다.',
-   '이지·노멀·하드 모드에 특수 위기 카드 2종이 추가됩니다. \'벽난로의 온기\'(이번 라운드에서 \'휴식\'과 \'지원\'으로 회복하는 SAN이 1 증가합니다. \'능력\'으로 인한 회복에는 적용되지 않습니다.), \'얼음길\'(지역을 이동할 때마다 주사위를 굴려 1이 나오면 원래 가려던 지역을 제외한 인접 지역 중 무작위 지역으로 이동합니다. \'능력\'으로 인한 이동에는 적용되지 않습니다.)',
-   '\'도시의 겨울\' 이벤트 미션을 완료하면 특수 칭호 3종과 이벤트 테마 \'도시의 겨울\'을 획득할 수 있습니다.',]},
- {t:'신 컨텐츠 추가',l: 
-  ['신규 추적자 \'이방인\'이 도시를 찾아왔습니다. 숨겨진 과거를 가지고 있는 소녀와 함께 이 도시를 위험에서 지켜주세요.',
-   '도시는 처음인가요? 신규 모드 \'이지 모드\'를 추가했습니다. 해당 모드에서는 규칙이 완화되어 붕괴도 10에서 시작해 20이면 패배하며, 위기 카드 30장 중 위험도가 낮은 18장만 사용합니다. 게임 규칙에 아직 익숙하지 않은 플레이어에게 추천합니다.',
-   '목숨을 걸 준비가 됐나요? 신규 모드 \'하드 모드\'를 추가했습니다. 해당 모드에서는 위기 카드를 한 라운드에 2장씩 뽑아 적용합니다.',
-   '일일 챌린지 모드 \'오늘의 도시\'를 추가했습니다. 노멀 모드 3인으로 진행되며, 매일 자정에 바뀌는 고정 추적자 1명과 균열 발생·위기 카드 순서가 플레이어 모두에게 동일합니다. 해당 챌린지는 재도전할 수 있지만 첫 도전 결과만 대표 기록으로 남습니다. 추적자 \'작가\'는 오늘의 도시에서 사용할 수 없습니다.',
-   '\'업적·칭호\'를 추가했습니다. 총 25개 업적 중 달성한 업적은 메인 화면에서 대표 칭호로 걸 수 있습니다.']},
- {t:'기능 추가',l: 
-  ['\'이어하기\' 기능을 추가했습니다. 진행 중인 게임이 자동 저장되며, 새로고침하거나 브라우저를 닫아도 이어서 플레이할 수 있습니다.',
-   '\'결과 리포트와 기록\'을 추가했습니다. 게임 종료 시 판정 횟수·성공률, 대성공 횟수, 균열 소멸 MVP, 이상 상태 진입 횟수, 최고 붕괴도가 표시됩니다. 모드별 전적과 최단 승리 라운드가 저장되며, 신기록 달성 시 표시됩니다.',
-   '\'기록 옮기기\' 기능을 추가했습니다. 메인 화면 상단의 \'규칙\'과 \'업적\' 사이 \'기록 옮기기\' 탭에서 확인할 수 있습니다. 내 기록 코드를 복사해 다른 브라우저에서 가져오면 전적, 업적, 오늘의 도시 기록, 이어하기가 함께 옮겨집니다.',
-   '\'게임 포기\' 기능을 추가했습니다. 이제 게임 중 상단 포기 버튼으로 패배를 인정하고 결과 리포트를 확인할 수 있습니다. 해당 게임은 전적과 업적 판정에도 패배로 기록됩니다.']},
- {t:'표시 개선',l:
-  ['게임 진입 전 추적자 선택 화면의 UI를 개편했습니다.',
-   '주사위 판정 연출을 개선했습니다. 이제 위기 카드 \'불완전한 봉인\'이 발동하면, 판정 팝업 안에서 추가 주사위가 이어서 굴러가고 균열 발생 여부가 표시됩니다.',
-   '추적자 행동판을 개편했습니다. 이제 행동 버튼이 크기가 통일된 4칸 격자(좁은 화면에서는 2칸)로 배치됩니다. 또한 행동 버튼 아래에 비용과 효과가 작은 글씨로 표시됩니다. ACT 소모량은 위기 카드·특성·능력·패널티의 영향을 반영한 실제 비용으로 표시되며, 이동 비용이 지역마다 다르면 \'0~1 ACT 소모\'처럼 범위로 보여줍니다. 지원·응급 치료·휴식 버튼에는 SAN 회복량도 함께 표시됩니다.',
-   '\'이동\' 버튼이 추가됐습니다. 이제 이동 버튼을 누른 뒤 갈 수 있는 지역을 눌러 이동할 수 있으며, 이동 버튼을 다시 누르면 취소됩니다.']}, 
+ {t:'추적자 랜덤 선택 기능 추가',l: 
+  ['‘추적자 랜덤 선택’ 기능을 추가했습니다. 추적자 선택 화면 상단에 위치한 \'랜덤 선택\' 버튼을 누르면 추적자를 지금 정한 인원수만큼만 무작위로 뽑으며, 다시 누르면 새로 뽑힙니다. \'랜덤 선택\'으로 뽑은 추적자는 선택을 해제하거나 행동 순서를 변경할 수 있습니다. \'오늘의 도시\'에서는 고정 추적자는 그대로 두고 나머지만 뽑힙니다.',]},
+ {t:'프로필 창 추가',l: 
+  ['메인 화면 왼쪽에 \'프로필 창\'을 추가했습니다. 프로필 인장과 닉네임, 대표 칭호, 업적을 해당 창에서 확인할 수 있으며, 닉네임은 터치/클릭하면 변경할 수 있습니다.']},
+ {t:'배경음악 및 효과음 추가',l: 
+  ['배경음악과 버튼 누르기, 위기 카드 뽑기, 주사위 판정, 판정 성공·대성공·실패, 균열 생성·소멸, 게임 승리·패배에 효과음을 추가했습니다. 브라우저 정책상 소리는 화면을 한 번 클릭하거나 탭한 뒤부터 재생됩니다.',
+   '상단 \'음악\' 버튼에서 배경음악과 효과음 볼륨을 따로 조절할 수 있습니다. 볼륨 설정은 저장됩니다.']},
+ {t:'업적 추가 및 개편',l:
+  ['\'오늘의 도시\' 관련 업적을 추가했습니다.',
+   '히든 업적을 1개 추가했습니다.']}, 
+ {t:'UI 개편',l:
+  ['업적 화면에 \'카테고리 탭\'을 추가했습니다. \'전체\' 탭에서는 모든 업적을, 각 카테고리 탭에서는 해당 업적만 볼 수 있습니다.',
+   '메인 화면 UI를 개편했습니다.']}, 
 ];
-function updHtml(){return `<div class="card"><b>업데이트 내역(2026년 12월 30일)</b><div class="upd">${UPDATES.map(u=>`<h5>${u.t}</h5>${u.l.map(t=>`<div>· ${t}</div>`).join('')}`).join('')}</div></div>`}
+function updHtml(){return `<div class="card" style="border:2px solid var(--acc)"><b>업데이트 내역(2027년 1월 1일)</b><div class="upd">${UPDATES.map(u=>`<h5>${u.t}</h5>${u.l.map(t=>`<div>· ${t}</div>`).join('')}`).join('')}</div></div>`}
 const DAILY_KEY='sc-daily';
 function dailyDate(){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)}
 function dailyFixed(date){const pool=CH.filter(c=>c.k!=='writer');return pool[hashSeed('sc-daily-fixed-'+date)%pool.length].k}
@@ -1387,7 +1383,7 @@ function copyDailyResult(){
  if(navigator.clipboard)navigator.clipboard.writeText(text);
  const el=document.getElementById('daily-copied');if(el)el.textContent='복사됨: '+text;
 }
-function selToggle(k){
+function selToggle(k){SEL.lucky=false;
  if(SEL.fixed===k){SEL.msg='오늘의 고정 추적자는 해제할 수 없어요.';render();return}
  if(SEL.daily&&k==='writer'){SEL.msg='작가는 오늘의 도시에서 제외돼요.';render();return}
  const i=SEL.picks.indexOf(k);
@@ -1403,7 +1399,14 @@ function selMove(i,d){
  [SEL.picks[i],SEL.picks[j]]=[SEL.picks[j],SEL.picks[i]];
  render();
 }
-function selClear(){SEL.picks=SEL.picks.map(k=>k===SEL.fixed?k:null);SEL.msg='';render()}
+function selRandom(){
+ SEL.randN=(SEL.randN||0)+1;SEL.lucky=SEL.randN===7;
+ const pool=CH.map(c=>c.k).filter(k=>k!==SEL.fixed);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ SEL.picks=(SEL.fixed?[SEL.fixed]:[]).concat(pool.slice(0,SEL.count-(SEL.fixed?1:0)));
+ render();
+}
+function selClear(){SEL.lucky=false;SEL.picks=SEL.picks.map(k=>k===SEL.fixed?k:null);SEL.msg='';render()}
 let selInfoK=null;
 function showSelInfo(k){
  selInfoK=k;
@@ -1422,7 +1425,7 @@ function selInfoNav(d){
 }
 function selInfoPick(k){selToggle(k);showSelInfo(k)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideRules()});
-function confirmSel(){const pk=SEL.picks.filter(Boolean),md=SEL.mode,dy=SEL.daily;SEL=null;startGame(pk,md,dy);render()}
+function confirmSel(){const pk=SEL.picks.filter(Boolean),md=SEL.mode,dy=SEL.daily,lk=!!SEL.lucky;SEL=null;startGame(pk,md,dy);G.lucky7=lk;render()}
 function confirmHtml(){
  return `<div class="over"><div class="card"><h3>게임 시작</h3><p class="muted">선택한 추적자로 게임을 진행할까요?</p><p class="muted">${SEL.daily?'🏙️ 오늘의 도시 · ':''}${MODES[SEL.mode].name} · ${SEL.count}인 게임</p><div class="pl">${SEL.picks.map((k,i)=>`<div>추적자 ${i+1}: <b>${CH.find(c=>c.k===k).name}</b> <span class="muted">· ${i+1}번째 행동</span></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:10px"><button onclick="SEL.confirm=false;render()">다시 고르기</button><button class="pri" onclick="confirmSel()">이 순서로 게임 시작</button></div></div></div>`;
 }
@@ -1508,12 +1511,15 @@ function copyCode(){
  render();if(transferOpen){const v=el.value;showTransfer();document.getElementById('transfer-code').value=v}
 }
 function setTitle(id){const a=readAch(),ctx=achCtxOf(readRecords());const t=ACH.find(x=>x.id===id);if(t&&achDone(t,a,ctx)){a.title=id;saveAch(a)}showAch();render()}
+let ACH_TAB='전체';
 function showAch(){
  const ach=readAch(),rec=readRecords();
  const ctx=achCtxOf(rec);
  const cats=[...new Set(ACH.map(a=>a.cat))].filter(c=>c!=='특수/이벤트'||dailyDate()>='2027-01-01');
  const visAch=ACH.filter(a=>a.cat!=='특수/이벤트'||dailyDate()>='2027-01-01');const doneN=visAch.filter(a=>achDone(a,ach,ctx)).length;
- const body=cats.map(cat=>{
+ const tabs=['전체',...cats];if(!tabs.includes(ACH_TAB))ACH_TAB='전체';
+ const tabBar=`<div style='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 2px'>`+tabs.map(t=>`<button class='${ACH_TAB===t?'pri':''}' style='padding:7px 13px;border-radius:999px;font-weight:700' onclick="ACH_TAB='${t}';showAch()">${t}</button>`).join('')+`</div>`;
+ const body=cats.filter(cat=>ACH_TAB==='전체'||cat===ACH_TAB).map(cat=>{
   const items=ACH.filter(a=>a.cat===cat);
   return `<h4 style='margin:16px 0 4px'>${cat} <span class='muted'>${items.filter(a=>achDone(a,ach,ctx)).length} / ${items.length}</span></h4>`
    +items.map(a=>{
@@ -1536,16 +1542,42 @@ function showAch(){
    }).join('');
  }).join('');
  document.getElementById('modal').innerHTML=`<div class='over' onclick='if(event.target===this)hideRules()'><div class='card wide rules'>
-  <h3 style='text-align:center;margin:0'>🏆 업적 <span class='muted'>${doneN} / ${visAch.length} 달성</span></h3>
+  <h3 style='text-align:center;margin:0'>업적 <span class='muted'>${doneN} / ${visAch.length} 달성</span></h3>
   <p class='muted' style='text-align:center'>달성한 업적을 눌러 대표 칭호로 걸 수 있어요.</p>
+  ${tabBar}
   ${body}
   <div style='text-align:center;margin-top:14px'><button class='pri' onclick='hideRules()'>닫기</button></div></div></div>`;
+}
+function profileImg(){try{const p=JSON.parse(localStorage.getItem('sc-photo'));if(p&&IMGS[p.k]&&IMGS[p.k][p.t])return IMGS[p.k][p.t]}catch(e){}return IMGS.surgeon.day}
+function showPhotoPick(){
+ let cur={k:'surgeon',t:'day'};try{cur=Object.assign(cur,JSON.parse(localStorage.getItem('sc-photo'))||{})}catch(e){}
+ const unlocked=winterThemeUnlocked();
+ const themes=[['day','도시의 낮'],['night','도시의 밤'],['winter','도시의 겨울']];
+ document.getElementById('modal').innerHTML=`<div class='over' onclick='if(event.target===this)hideRules()'><div class='card wide rules'>
+ <h3 style='text-align:center;margin:0'>프로필 사진 변경</h3>
+ ${themes.map(([t,name])=>`<h4 style='margin:16px 0 8px'>${name}${t==='winter'&&!unlocked?" <span class='muted' style='font-size:12px'>🔒 테마 획득 시 사용 가능</span>":''}</h4>
+  <div style='display:grid;grid-template-columns:repeat(4,1fr);gap:10px'>${CH.map(c=>`
+   <button ${t==='winter'&&!unlocked?'disabled':''} onclick="setPhoto('${c.k}','${t}')" style='padding:10px 4px;border-radius:14px;border:2px solid ${cur.k===c.k&&cur.t===t?'var(--acc)':'var(--line)'};opacity:${t==='winter'&&!unlocked?.45:1}'>
+    <img src='${IMGS[c.k][t]}' alt='${c.name}' style='width:56px;height:56px;border-radius:50%;object-fit:cover'>
+    <div style='font-size:12px;margin-top:5px'>${t==='winter'&&!unlocked?'🔒 ':''}${c.name}</div></button>`).join('')}</div>`).join('')}
+ <button class='pri' style='width:100%;padding:11px;font-weight:700;margin-top:16px' onclick='hideRules()'>닫기</button></div></div>`;
+}
+function setPhoto(k,t){try{localStorage.setItem('sc-photo',JSON.stringify({k,t}))}catch(e){}render();showPhotoPick()}
+function editNick(){const cur=(()=>{try{return localStorage.getItem('sc-nick')||''}catch(e){return ''}})();
+ const v=prompt('닉네임을 입력하세요',cur);if(v===null)return;
+ try{localStorage.setItem('sc-nick',v.trim()||'시민')}catch(e){}render()}
+function showEvent(){
+ document.getElementById('modal').innerHTML=`<div class='over' onclick='if(event.target===this)hideRules()'><div class='card' style='max-width:480px;width:100%;border:2px solid #3a7bd5'>
+ <h3 style='margin:0 0 12px;color:#3a7bd5'>❄️ 도시의 겨울 · 미션</h3>
+ ${winterMissions().map(m=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span style="flex:1;text-align:left">❄️ ${m.name}<div class="muted" style="font-size:12px">${m.desc}</div></span><b>${Math.min(m.v,m.goal)} / ${m.goal}</b></div><div style="height:7px;border-radius:4px;background:#8883;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.min(100,m.v/m.goal*100)}%;background:#3a7bd5"></div></div></div>`).join('')}
+ <div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span>🎨 테마 '도시의 겨울'<div class="muted" style="font-size:12px">모든 미션 완료</div></span><b>${winterThemeUnlocked()?'획득 완료':'🔒'}</b></div></div>
+ <button class='pri' style='width:100%;padding:11px;font-weight:700;margin-top:12px' onclick='hideRules()'>닫기</button></div></div>`;
 }
 function renderStart(){
  const cards=Object.entries(MODES).map(([k,m])=>{
   const on=MODE===k,deckN=k==='easy'?CARDS.length-EASY_OUT.size:CARDS.length;
   return `<button class="modecard${on?' picked':''}" onclick="setMode('${k}')">
-   <div class="bar"><b>${m.name}</b>${m.tag?`<span class="modetag${on?' on':''}">${m.tag}</span>`:''}</div>
+   <div class="bar"><b style="font-size:19px;${on?'color:var(--acc)':''}">${m.name}</b>${m.tag?`<span class="modetag${on?' on':''}">${m.tag}</span>`:''}</div>
    <div class="muted" style="margin:5px 0 9px">${m.desc}</div>
    <div class="moderow"><span class="muted">도시 붕괴도</span><b>${m.start}에서 시작 · ${m.max}이면 패배</b></div>
    <div class="moderow"><span class="muted">위기 카드</span><b>${k==='easy'?CARDS.length+'장 중 '+deckN+'장 사용':CARDS.length+'장 전부 사용'} · 매 라운드 ${k==='hard'?2:1}장 추첨</b></div>
@@ -1563,12 +1595,22 @@ function renderStart(){
   <div style="margin:7px 0 11px">오늘의 고정 추적자: <b>${dFixed.name}</b> <span class="muted">(매일 자정에 바뀝니다)</span></div>
   <div class="bar"><span class="muted" style="font-size:12px">오늘 기록: ${dRec?`${dRec.win?'승리':'패배'} · ${dRec.round}라운드 · ${dRec.party.join('/')}`:'아직 없음'}</span><span class="row"><button style="padding:9px 14px;font-weight:700" onclick="showDailyWhat()">❓ 오늘의 도시란?</button><button style="padding:9px 14px;font-weight:700" onclick="showDailyCal()">📅 달력</button><button class="pri" style="padding:9px 16px;font-weight:700" onclick="startDaily()">진입하기</button></span></div></div>`;
  const evDays=Math.ceil((new Date('2027-01-31T00:00:00Z')-new Date(dDate+'T00:00:00Z'))/86400000);
- const eventCard=eventActive()?`<div class="card" style="margin-bottom:12px;border:2px solid #3a7bd5">
-  <div class="bar"><b style="color:#3a7bd5">❄️ 도시의 겨울 이벤트</b><span class="muted">종료까지 ${evDays}일 남음</span></div>
-  <div class="muted" style="margin:7px 0 11px">도시의 겨울을 맞이하여 '특수 균열'(🔵)과 '겨울 위기 카드' 2종류가 새로 등장합니다. 미션을 완료하면 칭호와 테마 '도시의 겨울'을 얻을 수 있습니다.<br>(이벤트 기간: 2027년 1월 1일 ~ 2027년 1월 31일)</div>
-  ${winterMissions().map(m=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span>❄️ ${m.name}<div class="muted" style="font-size:12px">${m.desc}</div></span><b>${Math.min(m.v,m.goal)} / ${m.goal}</b></div><div style="height:7px;border-radius:4px;background:#8883;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.min(100,m.v/m.goal*100)}%;background:#3a7bd5"></div></div></div>`).join('')}
-  <div style="padding:7px 0;border-top:1px solid var(--line)"><div class="bar"><span>🎨 테마 '도시의 겨울'<div class="muted" style="font-size:12px">모든 미션 완료</div></span><b>${winterThemeUnlocked()?'획득 완료':'🔒'}</b></div></div></div>`:'';
- return resume+eventCard+dailyCard+`<div class="card"><b>게임 모드</b><div class="modegrid">${cards}</div>
+ const eventCard=eventActive()?`<div class="card" style="margin-bottom:12px;border:2px solid #3a7bd5;cursor:pointer" onclick="showEvent()">
+  <div class="bar"><b style="color:#3a7bd5;font-size:18px">❄️ 도시의 겨울</b><span class="muted">종료까지 ${evDays}일 남음</span></div>
+  <div style="margin:7px 0 11px;color:var(--ink)">도시에도 또 한 번 겨울이 찾아왔습니다. 이지·노멀·하드 모드에 특수 균열(🔵)과 특수 위기 카드 \'벽난로의 온기\', \'얼음길\'이 새로 등장합니다. 미션을 완료하면 이벤트 한정 칭호 2종과 이벤트 한정 테마 '도시의 겨울'을 얻을 수 있습니다.<br>(이벤트 기간: 2027년 1월 1일 ~ 2027년 1월 31일)</div>
+  </div>`:'';
+ const ach0=readAch(),ctx0=achCtxOf(readRecords());
+ const vis0=ACH.filter(a=>a.cat!=='특수/이벤트'||dailyDate()>='2027-01-01');
+ const done0=vis0.filter(a=>achDone(a,ach0,ctx0)).length;
+ const title0=ach0.title?(ACH.find(a=>a.id===ach0.title)||{}).name:null;
+ let nick='시민';try{nick=localStorage.getItem('sc-nick')||'시민'}catch(e){}
+ const profile=`<aside class="card profilecard" style="border:2px solid var(--acc)">
+  <img src="${profileImg()}" alt="프로필" title="눌러서 프로필 사진 바꾸기" style="width:110px;height:110px;border-radius:50%;object-fit:cover;cursor:pointer" onclick="showPhotoPick()">
+  <div style="font-size:20px;font-weight:800;cursor:pointer" title="눌러서 닉네임 바꾸기" onclick="editNick()">${nick}</div>
+  <div style="color:var(--acc);font-weight:700">${title0?'「'+title0+'」':'대표 칭호 없음'}</div>
+  <button class="pri" style="padding:10px 26px;font-weight:700" onclick="showAch()">🏆 업적</button>
+ </aside>`;
+ return resume+`<div class="maingrid">${profile}<div class="mainright">${eventCard}${dailyCard}</div></div>`+`<div class="card" style="border:2px solid var(--acc)"><div class="modegrid">${cards}</div>
   <b style="display:block;margin-top:16px">추적자 인원</b>
   <div class="row" style="margin-top:7px">${[2,3,4,5,6].map(n=>`<button class="${START.count===n?'pri':''}" style="flex:1" onclick="START.count=${n};render()">${n}인</button>`).join('')}</div>
   <button class="pri" ${START.count?'':'disabled'} style="width:100%;margin-top:16px;padding:13px;font-weight:700;font-size:15px" onclick="SEL={count:START.count,picks:Array(START.count).fill(null),mode:MODE};render()">${START.count?`${MODES[MODE].name} · ${START.count}인으로 추적자 고르기`:'인원을 선택해주세요'}</button></div>`;
@@ -1580,7 +1622,7 @@ function renderSel(){
   if(!k)return `<div class="slot empty"><div class="sm muted">추적자 ${i+1} · ${i+1}번째 행동</div><div class="slot-name muted">아래에서 선택</div></div>`;
   return `<div class="slot"><div class="sm muted">추적자 ${i+1} · ${i+1}번째 행동</div><div class="slot-name">${CH.find(c=>c.k===k).name}</div><div class="ops"><button ${i===0?'disabled':''} onclick="selMove(${i},-1)">◀ 앞으로</button><button ${i===SEL.count-1?'disabled':''} onclick="selMove(${i},1)">뒤로 ▶</button>${SEL.fixed===k?`<button disabled>🔒 고정</button>`:`<button onclick="selToggle('${k}')">✕ 해제</button>`}</div></div>`;
  }).join('');
- return `<div class="card"><div class="bar"><b>${SEL.daily?'🏙️ 오늘의 도시 · ':''}추적자 선택 <span class="muted">${n} / ${SEL.count}명</span></b><button onclick="SEL=null;render()">처음으로</button></div><div class="slots" style="grid-template-columns:repeat(${cols},1fr)">${slots}</div>${SEL.msg?`<div class="selmsg">${SEL.msg}</div>`:''}</div>`+
+ return `<div class="card"><div class="bar"><b>${SEL.daily?'🏙️ 오늘의 도시 · ':''}추적자 선택 <span class="muted">${n} / ${SEL.count}명</span></b><span class="row"><button class="pri" onclick="selRandom()">랜덤 선택</button><button class="pri" onclick="selClear()">전체 해제</button><button class="pri" onclick="SEL=null;render()">메인 화면으로</button></span></div><div class="slots" style="grid-template-columns:repeat(${cols},1fr)">${slots}</div>${SEL.msg?`<div class="selmsg">${SEL.msg}</div>`:''}</div>`+
  `<div class="sgrid">`+CH.map(c=>{
   const idx=SEL.picks.indexOf(c.k),picked=idx>=0;
   return `<div class="card${picked?' picked':''}" onclick="if(!event.target.closest('button'))selToggle('${c.k}')">${picked?`<div class="ord">${idx+1}</div>`:''}<div class="ph">
@@ -1598,20 +1640,15 @@ function renderSel(){
  <div class="line">${c.line||''}</div>
  <div class="pick"><button onclick="showSelInfo('${c.k}')">ⓘ 정보</button><button class="${picked?'':'pri'}" ${SEL.fixed===c.k||(SEL.daily&&c.k==='writer')?'disabled':''} onclick="selToggle('${c.k}')">${SEL.fixed===c.k?'🔒 고정':SEL.daily&&c.k==='writer'?'제외':picked?'해제':'선택'}</button></div></div>`;
  }).join('')+`</div>`+
- `<div class="selfoot"><button ${n>(SEL.fixed?1:0)?'':'disabled'} onclick="selClear()">전체 해제</button><button class="pri" ${full?'':'disabled'} onclick="SEL.confirm=true;render()">${full?'선택 완료':`선택 완료 (${n} / ${SEL.count}명)`}</button></div>`+
+ `<div class="selfoot"><button class="pri" ${full?'':'disabled'} onclick="SEL.confirm=true;render()">${full?'선택 완료':`선택 완료 (${n} / ${SEL.count}명)`}</button></div>`+
  (SEL.confirm?confirmHtml():'');
 }
 
 function render(){
- const achBtn=document.getElementById('ach-btn'),tl=document.getElementById('title-line');
- if(achBtn){const ach=readAch(),ctx=achCtxOf(readRecords()),doneN=ACH.filter(a=>achDone(a,ach,ctx)).length;
-  achBtn.style.display=G?'none':'';
-  const trBtn=document.getElementById('transfer-btn');if(trBtn)trBtn.style.display=G?'none':'';
-  const thBtn=document.getElementById('theme-btn');if(thBtn)thBtn.style.display=G?'none':'';
-  achBtn.innerHTML=`🏆 업적 <span class='muted'>${doneN}/${ACH.filter(a=>a.cat!=='특수/이벤트'||dailyDate()>='2027-01-01').length}</span>`;
-  if(tl){const t=ACH.find(a=>a.id===ach.title&&achDone(a,ach,ctx));
-   tl.style.display=!G&&t?'':'none';
-   tl.innerHTML=t?`🏆 <b>「${achLabel(t,ctx)}」</b> <span class='muted'>대표 칭호</span>`:'';}}
+ const tl=document.getElementById('title-line');
+ const trBtn=document.getElementById('transfer-btn');if(trBtn)trBtn.style.display=G?'none':'';
+ const thBtn=document.getElementById('theme-btn');if(thBtn)thBtn.style.display=G?'none':'';
+ if(tl)tl.style.display='none';
  if(G&&G.stats)G.stats.peak=Math.max(G.stats.peak,G.collapse);
  saveGame();
  const app=document.getElementById('app');
@@ -1622,7 +1659,7 @@ function render(){
   return;
  }
  const p=cur(),pct=Math.min(100,G.collapse/G.maxCollapse*100),here=A(p.loc);
- let h=`<div class="card"><div class="bar"><span>${G.round}라운드 <span class='muted'>· ${G.daily?'🏙️ 오늘의 도시 · ':''}${MODES[G.mode].name}</span></span><span>도시 붕괴도 <b>${G.collapse}</b> / ${G.maxCollapse}</span></div><div class="gauge"><i style="width:${pct}%"></i></div>
+ let h=`<div class="card"><div class="bar"><span>${G.round}라운드 <span class='muted'>· ${G.daily?'🏙️ 오늘의 도시 · ':''}${MODES[G.mode].name}</span></span><span>도시 붕괴도 <b${G.collapse>=G.maxCollapse*2/3?" style='color:#e5484d'":''}>${G.collapse}</b> / ${G.maxCollapse}</span></div><div class="gauge${G.collapse>=G.maxCollapse*5/6?' danger':''}"><i style="width:${pct}%"></i></div>
  <div class="muted">🃏 ${(G.cards&&G.cards.length)?G.cards.map(c=>`${c.name} — ${c.desc}`).join('<br>🃏 ')+(G.fx.note?`<br>→ <b>${G.fx.note}</b>`:''):'선택 중'}</div>${dbgHtml()}</div><div class='wrap'><div class='map'>`;
  AREAS.forEach(ar=>{
   const a=A(ar.n),isHere=p.loc===ar.n,adj=!G.over&&!G.choice&&G.moveMode&&canMove(p,ar.n);
@@ -1717,7 +1754,7 @@ function applyTheme(){const t=curTheme();if(t==='auto')document.documentElement.
 function setTheme(k){try{localStorage.setItem(THEME_KEY,k)}catch(e){}applyTheme();render();showTheme()}
 function showTheme(){
  const cur=curTheme();
- document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:380px;width:100%"><h3 style="margin:0 0 12px">🎨 테마</h3>
+ document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:380px;width:100%"><h3 style="margin:0 0 12px">테마</h3>
  ${THEMES.filter(t=>t.k!=='winter'||dailyDate()>='2027-01-01').map(t=>{t={...t,locked:t.k==='winter'&&!winterThemeUnlocked()};return `<button ${t.locked?'disabled':''} onclick="setTheme('${t.k}')" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:11px;border:2px solid ${cur===t.k?'var(--acc)':'var(--line)'};opacity:${t.locked?.55:1}"><b>${t.icon} ${t.name}</b>${cur===t.k?' <span style="color:var(--acc)">● 사용 중</span>':''}<div class="muted" style="font-size:12px;margin-top:2px">${t.locked?'🔒 '+t.desc:t.desc}</div></button>`}).join('')}
  <button class="pri" style="width:100%;padding:10px;font-weight:700" onclick="hideRules()">닫기</button></div></div>`;
 }
@@ -1730,6 +1767,8 @@ function dailyStreak(){
 function showDailyWhat(){
  document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:420px;width:100%"><h3 style="margin:0 0 10px">🏙️ 오늘의 도시란?</h3>
  <div style="font-size:14px;line-height:1.7">'오늘의 도시'는 매일 자정에 바뀌는 일일 챌린지입니다.<br>· 노멀 모드 3인으로 진행됩니다.<br>· 고정 추적자 1명이 정해져 있고, 나머지 2명은 자유롭게 고를 수 있습니다.<br>· 균열 발생과 위기 카드 순서가 모든 플레이어에게 동일합니다.<br>· 재도전할 수 있지만, 첫 도전 결과만 대표 기록으로 남습니다.<br>· 추적자 '작가'는 오늘의 도시에서 사용할 수 없습니다.</div>
+ <div style="margin-top:14px;font-weight:700">효과음</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span>🔈</span><input type="range" min="0" max="100" value="${Math.round(sfxVol()*100)}" style="flex:1" oninput="setSfxVol(this.value)"><span id="sfx-vol-label" style="min-width:42px;text-align:right">${Math.round(sfxVol()*100)}%</span></div>
  <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:14px" onclick="hideRules()">닫기</button></div></div>`;
 }
 let CAL=null;
@@ -1760,3 +1799,56 @@ function showDailyCal(y,m,sel){
  <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:12px" onclick="hideRules()">닫기</button></div></div>`;
 }
 applyTheme();
+
+
+let AC=null;
+function sfxVol(){try{return parseFloat(localStorage.getItem('sc-sfx-vol')||'0.8')}catch(e){return .8}}
+function sfxTone(f0,f1,dur,type,vol,delay){
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
+ lp.type='lowpass';lp.frequency.value=900;o.type=type;
+ o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+ g.gain.setValueAtTime(vol*sfxVol(),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g).connect(lp).connect(AC.destination);o.start(t);o.stop(t+dur);}catch(e){}
+}
+function sfxNoise(dur,vol,freq,delay){
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const t=AC.currentTime+(delay||0),buf=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ const s=AC.createBufferSource();s.buffer=buf;
+ const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq;
+ const g=AC.createGain();g.gain.value=vol*sfxVol();
+ s.connect(bp).connect(g).connect(AC.destination);s.start(t);}catch(e){}
+}
+function sfx(kind){
+ if(kind==='click'){sfxNoise(.05,.12,700);sfxTone(320,240,.06,'triangle',.05)}
+ else if(kind==='card'){sfxNoise(.22,.16,1400);sfxNoise(.16,.1,900,.08)}
+ else if(kind==='dice'){[0,.11,.22,.34].forEach((d,i)=>{sfxNoise(.05,.14-i*.02,600,d);sfxTone(200-i*15,140,.05,'triangle',.04,d)})}
+ else if(kind==='crack'){sfxTone(620,170,.32,'triangle',.09);sfxNoise(.18,.08,1800,.02);sfxTone(940,260,.22,'sine',.045,.05)}
+ else if(kind==='seal'){sfxTone(392,587,.28,'triangle',.09);sfxTone(587,880,.4,'sine',.055,.08)}
+ else if(kind==='success'){sfxTone(440,440,.24,'triangle',.09);sfxTone(554,554,.34,'triangle',.08,.13)}
+ else if(kind==='great'){[440,554,659,880].forEach((f,i)=>sfxTone(f,f,.34,'triangle',.08,i*.11))}
+ else if(kind==='fail'){sfxTone(220,165,.45,'triangle',.09);sfxNoise(.15,.05,500,.02)}
+ else if(kind==='lose'){[330,294,262,196].forEach((f,i)=>sfxTone(f,f,.65,'triangle',.085,i*.26))}
+ else if(kind==='win'){[262,330,392,523].forEach((f,i)=>sfxTone(f,f,.6,'triangle',.09,i*.22))}
+}
+document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
+
+const bgm=new Audio('audio/bgm.mp3');bgm.loop=true;
+try{bgm.volume=parseFloat(localStorage.getItem('sc-bgm-vol')||'0.35')}catch(e){bgm.volume=.35}
+function bgmStart(){bgm.play().catch(()=>{})}
+bgmStart();
+document.addEventListener('pointerdown',bgmStart);
+function showBgm(){
+ const v=Math.round(bgm.volume*100);
+ document.getElementById('modal').innerHTML=`<div class="over" onclick="if(event.target===this)hideRules()"><div class="card" style="max-width:360px;width:100%"><h3 style="margin:0 0 12px">음량 조절</h3>
+ <div style="font-weight:700">배경음악</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span>🔈</span><input type="range" min="0" max="100" value="${v}" style="flex:1" oninput="setBgmVol(this.value)"><span id="bgm-vol-label" style="min-width:42px;text-align:right">${v}%</span></div>
+ <div style="margin-top:14px;font-weight:700">효과음</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span>🔈</span><input type="range" min="0" max="100" value="${Math.round(sfxVol()*100)}" style="flex:1" oninput="setSfxVol(this.value)"><span id="sfx-vol-label" style="min-width:42px;text-align:right">${Math.round(sfxVol()*100)}%</span></div>
+ <button class="pri" style="width:100%;padding:10px;font-weight:700;margin-top:14px" onclick="hideRules()">닫기</button></div></div>`;
+}
+function setSfxVol(v){try{localStorage.setItem('sc-sfx-vol',v/100)}catch(e){}
+ const l=document.getElementById('sfx-vol-label');if(l)l.textContent=v+'%';sfx('click')}
+function setBgmVol(v){bgm.volume=v/100;try{localStorage.setItem('sc-bgm-vol',bgm.volume)}catch(e){}
+ const l=document.getElementById('bgm-vol-label');if(l)l.textContent=v+'%';bgmStart()}
